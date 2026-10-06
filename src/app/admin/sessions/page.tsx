@@ -268,18 +268,24 @@ Salam hangat,
                           >
                             <MessageCircle className="w-4 h-4" /> Kirim Report Ini ke WA
                           </button>
-                          
-                          <button 
-                            onClick={() => togglePaymentStatus(session.id, session.payment_status || 'UNPAID')}
-                            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-xs transition-colors border ${
-                              session.payment_status === 'PAID' 
-                                ? 'bg-blue-50 text-blue-600 border-blue-200 hover:bg-blue-100' 
-                                : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'
-                            }`}
-                          >
-                            <DollarSign className="w-4 h-4" /> 
-                            {session.payment_status === 'PAID' ? 'Sudah Lunas' : 'Tandai Lunas'}
-                          </button>
+                          <div className="flex items-center gap-3 bg-white border border-slate-200 shadow-sm px-4 py-1.5 rounded-xl">
+                            <span className="text-xs font-bold text-slate-600 flex items-center gap-1.5"><DollarSign className="w-4 h-4 text-slate-400" /> Status Bayar:</span>
+                            <button 
+                              onClick={() => togglePaymentStatus(session.id, session.payment_status || 'UNPAID')}
+                              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
+                                session.payment_status === 'PAID' ? 'bg-blue-500' : 'bg-slate-200'
+                              }`}
+                            >
+                              <span 
+                                className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${
+                                  session.payment_status === 'PAID' ? 'translate-x-6' : 'translate-x-1'
+                                }`} 
+                              />
+                            </button>
+                            <span className={`text-xs font-bold ${session.payment_status === 'PAID' ? 'text-blue-600' : 'text-slate-400'}`}>
+                              {session.payment_status === 'PAID' ? 'LUNAS' : 'BELUM'}
+                            </span>
+                          </div>
                         </div>
                       </div>
                     ))}

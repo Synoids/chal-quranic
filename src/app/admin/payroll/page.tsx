@@ -270,14 +270,13 @@ export default function AdminPayroll() {
                                   {formatRupiah(honor)}
                                 </td>
                                 <td className="py-3 text-center">
-                                  <button 
-                                    onClick={() => togglePaymentStatus(session.id, session.payment_status || 'UNPAID')}
-                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                                      isPaid ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                                  <span 
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold ${
+                                      isPaid ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'
                                     }`}
                                   >
                                     {isPaid ? <><CheckCircle className="w-3.5 h-3.5" /> LUNAS</> : 'BELUM BAYAR'}
-                                  </button>
+                                  </span>
                                 </td>
                               </tr>
                             );
