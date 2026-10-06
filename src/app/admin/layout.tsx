@@ -66,10 +66,17 @@ export default async function AdminLayout({
             Siswa Aktif
           </Link>
           <Link 
+            href="/admin/teachers" 
+            className="flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-600 hover:text-primary hover:bg-rose-50 transition-colors whitespace-nowrap"
+          >
+            <Users className="w-5 h-5 shrink-0 text-indigo-500" />
+            Data Guru
+          </Link>
+          <Link 
             href="/admin/sessions" 
             className="flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-600 hover:text-primary hover:bg-rose-50 transition-colors whitespace-nowrap"
           >
-            <BookOpen className="w-5 h-5 shrink-0 text-indigo-500" />
+            <BookOpen className="w-5 h-5 shrink-0 text-sky-500" />
             Jurnal Kelas
           </Link>
           <Link 
