@@ -4,14 +4,14 @@ import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { format } from "date-fns";
 import { id as localeId } from "date-fns/locale";
-import { BookOpen, Search, MessageCircle, Clock, User, UserCheck, ChevronDown, ChevronUp } from "lucide-react";
+import { BookOpen, Search, MessageCircle, Clock, User, UserCheck, ChevronDown, ChevronUp, DollarSign } from "lucide-react";
 
 type SessionRecord = {
   id: string;
   session_date: string;
-  topic: string | null;
   student_progress: string | null;
   duration_minutes: number;
+  payment_status: string;
   profiles: { full_name: string } | null; // Teacher
   enrollments: {
     learners: {
@@ -35,7 +35,7 @@ export default function AdminSessions() {
     const { data, error } = await supabase
       .from("teaching_sessions")
       .select(`
-        id, enrollment_id, session_date, topic, student_progress, duration_minutes,
+        id, enrollment_id, session_date, topic, student_progress, duration_minutes, payment_status,
         profiles!teacher_id ( full_name ),
         enrollments (
           registrations ( contact_name, whatsapp_number ),
@@ -124,6 +124,20 @@ Salam hangat,
     const teacherName = s.profiles?.full_name?.toLowerCase() || '';
     return learnerName.includes(term) || teacherName.includes(term);
   });
+
+  const togglePaymentStatus = async (sessionId: string, currentStatus: string) => {
+    const newStatus = currentStatus === 'PAID' ? 'UNPAID' : 'PAID';
+    
+    // Optimistic UI update
+    setSessions(prev => prev.map(s => 
+      s.id === sessionId ? { ...s, payment_status: newStatus } : s
+    ));
+
+    await supabase
+      .from("teaching_sessions")
+      .update({ payment_status: newStatus })
+      .eq("id", sessionId);
+  };
 
   // Group by enrollment (Student)
   const groupedSessions = filteredSessions.reduce((acc, session) => {
@@ -247,12 +261,26 @@ Salam hangat,
                           </div>
                         </div>
 
-                        <button 
-                          onClick={() => handleSendWA(session)}
-                          className="inline-flex items-center gap-2 px-4 py-2 bg-green-50 text-green-600 hover:bg-green-500 hover:text-white rounded-xl font-bold text-xs transition-colors border border-green-200 hover:border-green-500"
-                        >
-                          <MessageCircle className="w-4 h-4" /> Kirim Report Ini ke WA
-                        </button>
+                        <div className="flex flex-wrap items-center gap-3">
+                          <button 
+                            onClick={() => handleSendWA(session)}
+                            className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-500 hover:text-white rounded-xl font-bold text-xs transition-colors border border-emerald-200 hover:border-emerald-500"
+                          >
+                            <MessageCircle className="w-4 h-4" /> Kirim Report Ini ke WA
+                          </button>
+                          
+                          <button 
+                            onClick={() => togglePaymentStatus(session.id, session.payment_status || 'UNPAID')}
+                            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-xs transition-colors border ${
+                              session.payment_status === 'PAID' 
+                                ? 'bg-blue-50 text-blue-600 border-blue-200 hover:bg-blue-100' 
+                                : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'
+                            }`}
+                          >
+                            <DollarSign className="w-4 h-4" /> 
+                            {session.payment_status === 'PAID' ? 'Sudah Lunas' : 'Tandai Lunas'}
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
