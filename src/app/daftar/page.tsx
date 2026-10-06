@@ -24,6 +24,7 @@ type Participant = {
   day_preference: string;
   time_preference: string;
   address: string;
+  address_gmaps_link: string;
   optional_notes: string;
 };
 
@@ -38,6 +39,7 @@ const createEmptyParticipant = (relationship: string = "CHILD"): Participant => 
   day_preference: "",
   time_preference: "",
   address: "",
+  address_gmaps_link: "",
   optional_notes: "",
 });
 
@@ -177,6 +179,7 @@ export default function DaftarFlow() {
           time_preference: p.time_preference,
           optional_notes: p.optional_notes,
           address: p.learning_mode === 'OFFLINE' ? p.address : null,
+          address_gmaps_link: p.learning_mode === 'OFFLINE' ? p.address_gmaps_link : null,
           status: 'PENDING'
         };
       });
@@ -211,7 +214,10 @@ export default function DaftarFlow() {
       <div className="max-w-2xl mx-auto">
         <div className="mb-8 text-center">
           <Link href="/" className="font-extrabold text-2xl text-primary mb-2 block">Chal Quranic.</Link>
-          <h1 className="text-3xl font-extrabold text-foreground">Formulir Pendaftaran</h1>
+          <h1 className="text-3xl font-extrabold text-foreground mb-4">Formulir Pendaftaran</h1>
+          <p className="text-muted-foreground font-medium text-sm md:text-base mb-2">
+            Pendaftaran tidak memerlukan akun. Isi data berikut sesuai kebutuhan belajar. Setelah formulir dikirim, tim Chal Quranic akan menghubungi Anda melalui WhatsApp.
+          </p>
           {step < 4 && (
             <div className="flex items-center justify-center mt-6 gap-2">
               <div className={`h-2 w-12 rounded-full ${step >= 1 ? 'bg-primary' : 'bg-slate-200'}`}></div>
@@ -298,7 +304,10 @@ export default function DaftarFlow() {
                   animate={{ opacity: 1, height: 'auto' }}
                   className="space-y-8 mb-8 border-t border-slate-100 pt-6"
                 >
-                  <h3 className="text-lg font-bold text-foreground">Data Peserta Didik</h3>
+                  <div className="mb-6">
+                    <h3 className="text-lg font-bold text-foreground">Data Peserta Didik</h3>
+                    <p className="text-sm font-medium text-slate-500 mt-1">Anda dapat mendaftarkan lebih dari satu anak dalam satu formulir.</p>
+                  </div>
                   
                   {participants.map((p, index) => (
                     <div key={p.id} className="p-6 bg-slate-50 border border-slate-200 rounded-2xl relative">
@@ -463,17 +472,30 @@ export default function DaftarFlow() {
                         </div>
                       </div>
 
-                      {/* Address (If Offline) */}
                       {p.learning_mode === 'OFFLINE' && (
                         <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}>
-                          <label className="block text-sm font-bold text-foreground mb-2">Alamat Lengkap (Palembang)</label>
-                          <textarea
-                            value={p.address}
-                            onChange={(e) => updateParticipant(p.id, 'address', e.target.value)}
-                            rows={3}
-                            className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:ring-primary focus:border-primary bg-white"
-                            placeholder="Jalan, RT/RW, Patokan Rumah..."
-                          />
+                          <div className="grid sm:grid-cols-2 gap-6">
+                            <div className="sm:col-span-2">
+                              <label className="block text-sm font-bold text-foreground mb-2">Alamat Lengkap (Palembang) <span className="text-red-500">*</span></label>
+                              <textarea
+                                value={p.address}
+                                onChange={(e) => updateParticipant(p.id, 'address', e.target.value)}
+                                rows={2}
+                                className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:ring-primary focus:border-primary bg-white"
+                                placeholder="Jalan, RT/RW, Patokan Rumah..."
+                              />
+                            </div>
+                            <div className="sm:col-span-2">
+                              <label className="block text-sm font-bold text-foreground mb-2">Tautan (Link) Google Maps (Opsional)</label>
+                              <input
+                                type="url"
+                                value={p.address_gmaps_link}
+                                onChange={(e) => updateParticipant(p.id, 'address_gmaps_link', e.target.value)}
+                                className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:ring-primary focus:border-primary bg-white"
+                                placeholder="Contoh: https://maps.app.goo.gl/..."
+                              />
+                            </div>
+                          </div>
                         </motion.div>
                       )}
 
@@ -553,12 +575,13 @@ export default function DaftarFlow() {
                 <CheckCircle2 className="w-12 h-12 text-green-500" />
               </div>
               <h2 className="text-3xl font-extrabold text-foreground mb-4">
-                {participants.length > 1 
-                  ? `Pendaftaran untuk ${participants.length} peserta berhasil dikirim!` 
-                  : "Pendaftaran berhasil dikirim!"}
+                Pendaftaran berhasil dikirim!
               </h2>
-              <p className="text-lg text-muted-foreground font-medium mb-8 leading-relaxed max-w-md mx-auto">
-                Terima kasih. Tim Chal Quranic akan segera menghubungi Anda melalui WhatsApp untuk konfirmasi jadwal dan proses selanjutnya.
+              <p className="text-lg text-muted-foreground font-medium mb-4 leading-relaxed max-w-md mx-auto">
+                Tim Chal Quranic akan segera menghubungi Anda melalui WhatsApp untuk mengonfirmasi kebutuhan belajar dan jadwal.
+              </p>
+              <p className="text-sm font-bold text-slate-500 mb-8 bg-slate-50 p-4 rounded-xl border border-slate-100 max-w-md mx-auto">
+                Tidak perlu membuat akun atau mengisi formulir lagi.
               </p>
               
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4">

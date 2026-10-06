@@ -1,0 +1,241 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { format } from "date-fns";
+import { id as localeId } from "date-fns/locale";
+import { BookOpen, Search, MessageCircle, Clock, User, UserCheck } from "lucide-react";
+
+type SessionRecord = {
+  id: string;
+  session_date: string;
+  topic: string | null;
+  student_progress: string | null;
+  duration_minutes: number;
+  profiles: { full_name: string } | null; // Teacher
+  enrollments: {
+    learners: {
+      full_name: string;
+      profiles: { full_name: string; phone: string | null } | null; // Parent
+    } | null;
+    registrations: { contact_name: string; whatsapp_number: string } | null;
+  } | null;
+};
+
+export default function AdminSessions() {
+  const supabase = createClient();
+  const [sessions, setSessions] = useState<SessionRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+
+  const fetchSessions = async () => {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from("teaching_sessions")
+      .select(`
+        id, enrollment_id, session_date, topic, student_progress, duration_minutes,
+        profiles!teacher_id ( full_name ),
+        enrollments (
+          registrations ( contact_name, whatsapp_number ),
+          learners ( 
+            full_name,
+            profiles ( full_name, phone )
+          )
+        )
+      `)
+      .order("session_date", { ascending: false });
+
+    if (data) {
+      setSessions(data as unknown as SessionRecord[]);
+    } else {
+      console.error(error);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    fetchSessions();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleSendWA = (session: SessionRecord) => {
+    const profile = session.enrollments?.learners?.profiles;
+    const registration = session.enrollments?.registrations;
+    const learnerName = session.enrollments?.learners?.full_name;
+    const teacherName = session.profiles?.full_name;
+    
+    // Priority: profile phone -> registration whatsapp
+    const phoneNum = profile?.phone || registration?.whatsapp_number;
+    const parentName = profile?.full_name || registration?.contact_name || 'Ayah/Bunda';
+    
+    // Fallback if no phone
+    if (!phoneNum) {
+      alert("Nomor WA orang tua tidak ditemukan di database!");
+      return;
+    }
+
+    // Format phone (replace leading 0 with 62)
+    let phone = phoneNum.replace(/[^0-9]/g, '');
+    if (phone.startsWith('0')) {
+      phone = '62' + phone.substring(1);
+    }
+
+    const dateStr = format(new Date(session.session_date), "EEEE, dd MMMM yyyy", { locale: localeId });
+    
+    // Create a polite greeting
+    const greetingName = parentName === 'Ayah/Bunda' ? parentName : `Ayah/Bunda ${parentName}`;
+    
+    const message = `Assalamu'alaikum, ${greetingName}.
+Semoga ${greetingName} senantiasa dalam keadaan sehat dan selalu dalam lindungan Allah SWT. Aamiin. 🤲
+
+Berikut kami sampaikan *Progress Report* mengaji ananda *${learnerName}* bersama Chal Quranic:
+
+📅 *Tanggal:* ${dateStr}
+⏱️ *Durasi:* ${session.duration_minutes} Menit
+👤 *Pengajar:* Ustadz/ah ${teacherName}
+
+📖 *Materi:*
+${session.topic || '-'}
+
+📈 *Perkembangan:*
+${session.student_progress || '-'}
+
+Terima kasih atas kepercayaannya. Semoga ananda semakin lancar dan berkah belajarnya! Aamiin. 🤲
+
+Salam hangat,
+*Admin Chal Quranic*`;
+
+    const encodedMessage = encodeURIComponent(message);
+    window.open(`https://wa.me/${phone}?text=${encodedMessage}`, "_blank");
+  };
+
+  const filteredSessions = sessions.filter(s => {
+    const term = search.toLowerCase();
+    const learnerName = s.enrollments?.learners?.full_name?.toLowerCase() || '';
+    const teacherName = s.profiles?.full_name?.toLowerCase() || '';
+    return learnerName.includes(term) || teacherName.includes(term);
+  });
+
+  // Group by enrollment (Student)
+  const groupedSessions = filteredSessions.reduce((acc, session) => {
+    // @ts-ignore - added enrollment_id in query
+    const eid = session.enrollment_id as string;
+    if (!acc[eid]) {
+      acc[eid] = {
+        learner: session.enrollments?.learners,
+        sessions: []
+      };
+    }
+    acc[eid].sessions.push(session);
+    return acc;
+  }, {} as Record<string, { learner: any, sessions: SessionRecord[] }>);
+
+  return (
+    <div className="max-w-6xl mx-auto">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+        <div>
+          <h1 className="text-3xl font-extrabold text-slate-800 tracking-tight">Pantau Jurnal Kelas</h1>
+          <p className="text-slate-500 font-medium mt-1">Laporan harian dari pengajar dan kirim *progress* ke WhatsApp ortu.</p>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-[2rem] shadow-sm border border-slate-100 p-6 md:p-8">
+        <div className="flex items-center gap-4 mb-8">
+          <div className="relative flex-1 max-w-md">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+            <input 
+              type="text" 
+              placeholder="Cari nama anak atau nama pengajar..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-medium focus:ring-primary focus:border-primary transition-colors"
+            />
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="flex justify-center p-12">
+            <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+          </div>
+        ) : Object.keys(groupedSessions).length === 0 ? (
+          <div className="text-center p-12 border border-dashed border-slate-200 rounded-3xl bg-slate-50">
+            <BookOpen className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+            <p className="font-bold text-slate-600 text-lg">Belum Ada Jurnal</p>
+            <p className="text-sm text-slate-400">Jurnal yang diisi oleh guru akan muncul di sini.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-8">
+            {Object.entries(groupedSessions).map(([eid, group]) => (
+              <div key={eid} className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
+                <div className="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                  <div>
+                    <h3 className="font-extrabold text-xl text-slate-800">
+                      {group.learner?.full_name || 'Anak Unknown'}
+                    </h3>
+                    <p className="text-sm font-medium text-slate-500 mt-0.5">
+                      Ortu: {group.sessions[0]?.enrollments?.learners?.profiles?.full_name || group.sessions[0]?.enrollments?.registrations?.contact_name || '?'} 
+                      ({group.sessions[0]?.enrollments?.learners?.profiles?.phone || group.sessions[0]?.enrollments?.registrations?.whatsapp_number || 'No WA Kosong'})
+                    </p>
+                  </div>
+                  <div className="bg-white px-3 py-1 rounded-lg border border-slate-200 text-xs font-bold text-slate-600 shadow-sm">
+                    {group.sessions.length} Pertemuan
+                  </div>
+                </div>
+                
+                <div className="p-6">
+                  <div className="space-y-6">
+                    {group.sessions.map(session => (
+                      <div key={session.id} className="relative pl-6 before:absolute before:left-0 before:top-2 before:w-2 before:h-2 before:bg-primary before:rounded-full after:absolute after:left-1 after:top-4 after:w-px after:h-[calc(100%+1.5rem)] after:bg-slate-100 last:after:hidden">
+                        <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-3">
+                          <div>
+                            <p className="text-sm font-bold text-primary mb-1">
+                              {format(new Date(session.session_date), "EEEE, dd MMM yyyy", { locale: localeId })}
+                            </p>
+                            <p className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
+                              <UserCheck className="w-3.5 h-3.5" /> Ustadz/ah {session.profiles?.full_name || '-'}
+                            </p>
+                          </div>
+                          <span className="bg-slate-50 border border-slate-100 text-slate-600 px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 shrink-0 self-start">
+                            <Clock className="w-3.5 h-3.5" /> {session.duration_minutes} Menit
+                          </span>
+                        </div>
+
+                        <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100 mb-3">
+                          <div className="grid md:grid-cols-2 gap-4">
+                            <div>
+                              <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1 flex items-center gap-1">
+                                <BookOpen className="w-3 h-3" /> Materi
+                              </p>
+                              <p className="font-medium text-slate-700 text-sm">
+                                {session.topic || 'Tidak ada catatan'}
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1 flex items-center gap-1">
+                                <User className="w-3 h-3" /> Progress Anak
+                              </p>
+                              <p className="font-medium text-slate-700 text-sm">
+                                {session.student_progress || 'Tidak ada catatan'}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+
+                        <button 
+                          onClick={() => handleSendWA(session)}
+                          className="inline-flex items-center gap-2 px-4 py-2 bg-green-50 text-green-600 hover:bg-green-500 hover:text-white rounded-xl font-bold text-xs transition-colors border border-green-200 hover:border-green-500"
+                        >
+                          <MessageCircle className="w-4 h-4" /> Kirim Report Ini ke WA
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

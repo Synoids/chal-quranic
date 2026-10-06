@@ -38,6 +38,8 @@ export default function Login() {
 
     if (profile?.role === 'ADMIN') {
       router.push("/admin");
+    } else if (profile?.role === 'TEACHER') {
+      router.push("/teacher");
     } else {
       router.push("/student");
     }
@@ -50,13 +52,10 @@ export default function Login() {
           Chal Quranic.
         </Link>
         <h2 className="mt-6 text-center text-3xl font-extrabold text-foreground">
-          Masuk ke akun Anda
+          Masuk ke Chal Quranic
         </h2>
-        <p className="mt-2 text-center text-sm text-muted-foreground">
-          Belum punya akun?{" "}
-          <Link href="/register" className="font-bold text-primary hover:text-rose-500">
-            Daftar sekarang
-          </Link>
+        <p className="mt-2 text-center text-sm font-medium text-muted-foreground px-4">
+          Untuk siswa atau orang tua yang sudah memiliki akses akun.
         </p>
       </div>
 
@@ -114,6 +113,19 @@ export default function Login() {
               </button>
             </div>
           </form>
+          
+          <div className="mt-8 pt-6 border-t border-slate-100 text-center">
+            <p className="text-sm font-bold text-slate-700 mb-1">Belum terdaftar?</p>
+            <p className="text-xs font-medium text-slate-500 mb-4 px-2">
+              Daftarkan diri atau anak terlebih dahulu. Tim Chal Quranic akan menghubungi Anda melalui WhatsApp untuk proses selanjutnya.
+            </p>
+            <Link 
+              href="/daftar" 
+              className="inline-flex justify-center px-6 py-2 border-2 border-slate-200 rounded-full text-sm font-bold text-slate-600 hover:border-primary hover:text-primary transition-colors"
+            >
+              Daftar Sekarang
+            </Link>
+          </div>
         </motion.div>
       </div>
     </div>

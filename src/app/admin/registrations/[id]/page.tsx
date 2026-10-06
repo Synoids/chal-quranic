@@ -21,6 +21,7 @@ type Registration = {
   day_preference: string;
   time_preference: string;
   address: string;
+  address_gmaps_link: string | null;
   optional_notes: string;
   status: string;
   created_at: string;
@@ -36,6 +37,13 @@ export default function RegistrationDetail() {
   const [groupRegs, setGroupRegs] = useState<Registration[]>([]);
   const [programName, setProgramName] = useState("Memuat...");
   const [actionLoading, setActionLoading] = useState(false);
+  const [enrollment, setEnrollment] = useState<{
+    id: string;
+    status: string;
+    learning_mode: string;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    learners: any;
+  } | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -70,6 +78,17 @@ export default function RegistrationDetail() {
         
       if (group) setGroupRegs(group);
 
+      // 4. Check if already converted
+      const { data: enrollmentData } = await supabase
+        .from("enrollments")
+        .select(`id, status, learning_mode, learners(full_name)`)
+        .eq("registration_id", currentReg.id)
+        .maybeSingle();
+      
+      if (enrollmentData) {
+        setEnrollment(enrollmentData);
+      }
+
       setLoading(false);
     };
 
@@ -98,6 +117,77 @@ export default function RegistrationDetail() {
       alert("Terjadi kesalahan saat mengupdate status.");
     }
     setActionLoading(false);
+  };
+
+  const convertToOperational = async () => {
+    if (!reg) return;
+    if (enrollment) {
+      alert("Pendaftaran ini sudah dikonversi sebelumnya.");
+      return;
+    }
+    if (!window.confirm("Konversi pendaftaran ini menjadi data siswa dan enrollment?")) return;
+
+    setActionLoading(true);
+
+    try {
+      console.log("[Conversion] registration fetched", reg.id);
+      console.log("[Conversion] existing enrollment checked, proceeding...");
+      
+      // Create Learner
+      const { data: learner, error: learnerErr } = await supabase
+        .from("learners")
+        .insert({
+          profile_id: null,
+          relationship: reg.relationship,
+          full_name: reg.learner_name,
+          dob: reg.birth_date || null
+        })
+        .select()
+        .single();
+      
+      if (learnerErr) throw learnerErr;
+      
+      console.log("[Conversion] learner created:", learner.id);
+
+      // Create Enrollment
+      const { data: newEnrollment, error: enrollErr } = await supabase
+        .from("enrollments")
+        .insert({
+          learner_id: learner.id,
+          registration_id: reg.id,
+          program_id: reg.program_id,
+          learning_mode: reg.learning_mode,
+          current_ability: reg.current_ability,
+          address: reg.address,
+          address_gmaps_link: reg.address_gmaps_link,
+          status: 'ACTIVE'
+        })
+        .select(`id, status, learning_mode, learners(full_name)`)
+        .single();
+        
+        if (enrollErr) throw enrollErr;
+
+      console.log("[Conversion] enrollment created:", newEnrollment.id);
+
+      setEnrollment(newEnrollment);
+      alert("Berhasil dikonversi menjadi data operasional.");
+    } catch (err: unknown) {
+      const e = err as Record<string, unknown>;
+      console.error("Conversion error:", {
+        message: e?.message,
+        code: e?.code,
+        details: e?.details,
+        hint: e?.hint,
+        raw: err
+      });
+      if (e?.code === '23505') {
+        alert("Pendaftaran ini sudah dikonversi sebelumnya (Duplicate).");
+      } else {
+        alert(`Terjadi kesalahan saat mengkonversi: ${e?.message || 'Unknown error'}`);
+      }
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   const getStatusBadge = (status: string) => {
@@ -205,10 +295,17 @@ export default function RegistrationDetail() {
               {reg.learning_mode === 'OFFLINE' && (
                 <div className="sm:col-span-2">
                   <p className="text-sm font-bold text-slate-400 mb-1">Alamat Belajar</p>
-                  <p className="font-bold text-slate-700 bg-slate-50 p-4 rounded-xl flex items-start gap-3">
+                  <div className="bg-slate-50 p-4 rounded-xl flex items-start gap-3">
                     <MapPin className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
-                    {reg.address}
-                  </p>
+                    <div>
+                      <p className="font-bold text-slate-700">{reg.address}</p>
+                      {reg.address_gmaps_link && (
+                        <a href={reg.address_gmaps_link} target="_blank" rel="noopener noreferrer" className="text-primary text-sm font-bold hover:underline mt-1 inline-block">
+                          Buka di Google Maps &rarr;
+                        </a>
+                      )}
+                    </div>
+                  </div>
                 </div>
               )}
               {reg.optional_notes && (
@@ -252,6 +349,52 @@ export default function RegistrationDetail() {
                   Tandai Batal
                 </button>
               </div>
+            </div>
+          )}
+
+          {/* Action Area for Active (Conversion) */}
+          {reg.status === 'ACTIVE' && (
+            <div className="bg-primary/10 rounded-[2rem] shadow-sm p-8 border border-primary/20">
+              <h2 className="text-xl font-bold text-primary mb-2 flex items-center gap-2">
+                <CheckCircle className="w-5 h-5" /> Operational Conversion
+              </h2>
+              
+              {!enrollment ? (
+                <>
+                  <p className="text-slate-700 text-sm mb-6 max-w-md">Pendaftaran ini telah diterima secara administratif. Lakukan konversi agar peserta dapat dijadwalkan.</p>
+                  <button 
+                    onClick={convertToOperational}
+                    disabled={actionLoading}
+                    className="px-6 py-3 bg-primary text-white font-bold rounded-xl hover:bg-rose-600 transition-colors disabled:opacity-50"
+                  >
+                    {actionLoading ? 'Memproses...' : 'Convert to Operational'}
+                  </button>
+                </>
+              ) : (
+                <div className="bg-white rounded-xl p-6 mt-4 border border-primary/20">
+                  <p className="text-sm font-bold text-green-600 flex items-center gap-2 mb-4">
+                    <CheckCircle className="w-5 h-5" /> Sudah dikonversi
+                  </p>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-xs font-bold text-slate-400">Learner Name</p>
+                      <p className="font-bold text-slate-700">{Array.isArray(enrollment.learners) ? enrollment.learners[0]?.full_name : enrollment.learners?.full_name}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-slate-400">Program</p>
+                      <p className="font-bold text-slate-700">{programName}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-slate-400">Learning Mode</p>
+                      <p className="font-bold text-slate-700">{enrollment.learning_mode}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-slate-400">Enrollment Status</p>
+                      <p className="font-bold text-slate-700">{enrollment.status}</p>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

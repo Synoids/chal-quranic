@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
-import { LayoutDashboard, Users, LogOut } from "lucide-react";
+import { LayoutDashboard, Users, LogOut, BookOpen, Calendar } from "lucide-react";
 
 export default async function AdminLayout({
   children,
@@ -25,7 +25,8 @@ export default async function AdminLayout({
     .single();
 
   if (!profile || profile.role !== "ADMIN") {
-    redirect("/student"); // If they are USER/TEACHER, redirect to student area
+    if (profile?.role === "TEACHER") redirect("/teacher");
+    else redirect("/student");
   }
 
   return (
@@ -56,6 +57,27 @@ export default async function AdminLayout({
           >
             <Users className="w-5 h-5 shrink-0" />
             Pendaftaran
+          </Link>
+          <Link 
+            href="/admin/students" 
+            className="flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-600 hover:text-primary hover:bg-rose-50 transition-colors whitespace-nowrap"
+          >
+            <Users className="w-5 h-5 shrink-0 text-emerald-500" />
+            Siswa Aktif
+          </Link>
+          <Link 
+            href="/admin/sessions" 
+            className="flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-600 hover:text-primary hover:bg-rose-50 transition-colors whitespace-nowrap"
+          >
+            <BookOpen className="w-5 h-5 shrink-0 text-indigo-500" />
+            Jurnal Kelas
+          </Link>
+          <Link 
+            href="/admin/schedules" 
+            className="flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-600 hover:text-primary hover:bg-rose-50 transition-colors whitespace-nowrap"
+          >
+            <Calendar className="w-5 h-5 shrink-0 text-amber-500" />
+            Jadwal Mengajar
           </Link>
         </nav>
 

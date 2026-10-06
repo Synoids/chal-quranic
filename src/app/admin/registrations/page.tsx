@@ -26,6 +26,7 @@ export default function RegistrationsPage() {
   const [loading, setLoading] = useState(true);
   const [registrations, setRegistrations] = useState<Registration[]>([]);
   const [programs, setPrograms] = useState<Record<string, string>>({});
+  const [convertedRegs, setConvertedRegs] = useState<Set<string>>(new Set());
   
   // Filters
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -51,6 +52,18 @@ export default function RegistrationsPage() {
       if (regData) {
         setRegistrations(regData);
       }
+
+      // Fetch conversion status
+      const { data: enrollData } = await supabase
+        .from("enrollments")
+        .select("registration_id")
+        .not("registration_id", "is", null);
+      
+      if (enrollData) {
+        const converted = new Set(enrollData.map(e => e.registration_id));
+        setConvertedRegs(converted as Set<string>);
+      }
+
       setLoading(false);
     };
 
@@ -186,6 +199,19 @@ export default function RegistrationsPage() {
                     </td>
                     <td className="px-6 py-4">
                       {getStatusBadge(reg.status)}
+                      {reg.status === 'ACTIVE' && (
+                        <div className="mt-2">
+                          {convertedRegs.has(reg.id) ? (
+                            <span className="text-[10px] font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-full border border-green-200">
+                              Sudah dikonversi
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200">
+                              Belum dikonversi
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </td>
                     <td className="px-6 py-4 text-right">
                       <Link 

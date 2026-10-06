@@ -95,12 +95,20 @@ export default function Home() {
               </Link>
             ))}
           </div>
-          <Link 
-            href="/daftar" 
-            className="px-6 py-3 bg-primary text-white rounded-full text-sm font-bold hover:bg-rose-600 hover:scale-105 transition-all shadow-md shadow-primary/20"
-          >
-            Daftarkan Anak
-          </Link>
+          <div className="flex items-center gap-2 sm:gap-4">
+            <Link 
+              href="/login" 
+              className="px-3 sm:px-4 py-2 text-foreground font-bold hover:text-primary transition-colors text-xs sm:text-sm"
+            >
+              Masuk
+            </Link>
+            <Link 
+              href="/daftar" 
+              className="px-4 sm:px-6 py-2.5 sm:py-3 bg-primary text-white rounded-full text-xs sm:text-sm font-bold hover:bg-rose-600 hover:scale-105 transition-all shadow-md shadow-primary/20 whitespace-nowrap"
+            >
+              Daftarkan Anak
+            </Link>
+          </div>
         </div>
       </nav>
 
@@ -497,10 +505,10 @@ export default function Home() {
 
             <div className="flex flex-col lg:flex-row justify-center items-start gap-12 lg:gap-8 max-w-5xl mx-auto text-left lg:text-center">
               {[
-                { step: "01", title: "Daftarkan Anak", desc: "Isi data diri dan kebutuhan belajar secara singkat." },
-                { step: "02", title: "Pilih Cara Belajar", desc: "Tentukan mau online atau guru datang ke rumah." },
-                { step: "03", title: "Atur Jadwal", desc: "Cocokkan waktu luang anak dengan ketersediaan guru." },
-                { step: "04", title: "Mulai Mengaji", desc: "Anak siap belajar dengan suasana menyenangkan." }
+                { step: "01", title: "Isi Formulir Pendaftaran", desc: "Lengkapi data diri atau anak, pilih program, dan waktu belajar. Tidak perlu membuat akun terlebih dahulu." },
+                { step: "02", title: "Kami Hubungi via WhatsApp", desc: "Tim Chal Quranic akan menghubungi nomor WhatsApp Anda untuk mengonfirmasi kebutuhan belajar dan jadwal." },
+                { step: "03", title: "Mulai Belajar", desc: "Setelah jadwal disepakati, peserta dapat mulai belajar bersama pengajar Chal Quranic." },
+                { step: "04", title: "Pantau Pembelajaran", desc: "Setelah mendapatkan akses akun, Anda dapat masuk ke Student Area untuk mengakses informasi pembelajaran." }
               ].map((item, i) => (
                 <motion.div 
                   key={item.step}
@@ -520,11 +528,27 @@ export default function Home() {
                       {item.step}
                     </div>
                   </div>
-                  <h3 className="text-2xl font-extrabold text-foreground mb-3">{item.title}</h3>
-                  <p className="text-muted-foreground font-medium text-lg leading-relaxed">{item.desc}</p>
+                  <h3 className="text-xl lg:text-2xl font-extrabold text-foreground mb-3">{item.title}</h3>
+                  <p className="text-muted-foreground font-medium text-base lg:text-lg leading-relaxed">{item.desc}</p>
                 </motion.div>
               ))}
             </div>
+
+            <motion.div 
+              className="mt-20 flex flex-col items-center justify-center gap-5"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+            >
+              <h3 className="text-2xl md:text-3xl font-extrabold text-foreground">Siap mulai belajar bersama Chal Quranic?</h3>
+              <Link 
+                href="/daftar" 
+                className="px-8 py-4 bg-primary text-white rounded-full text-lg font-bold hover:bg-rose-600 hover:-translate-y-1 transition-all shadow-xl shadow-primary/30"
+              >
+                Daftarkan Anak
+              </Link>
+              <p className="text-sm font-bold text-slate-500">Pendaftaran tidak memerlukan akun.</p>
+            </motion.div>
           </div>
         </section>
 
@@ -847,6 +871,44 @@ export default function Home() {
                 </div>
               </div>
               <OrganicShapeBlob className="absolute -bottom-24 -right-24 w-96 h-96 text-secondary/10 -z-0 rotate-45" />
+            </motion.div>
+          </div>
+        </section>
+
+        {/* FAQ */}
+        <section id="faq" className="py-24 lg:py-32 bg-slate-50">
+          <div className="container mx-auto px-6 lg:px-12 max-w-4xl">
+            <div className="text-center mb-16">
+              <motion.h2 
+                className="text-4xl lg:text-5xl font-extrabold text-foreground"
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+              >
+                Masih ada yang ingin ditanyakan?
+              </motion.h2>
+            </div>
+            
+            <motion.div 
+              className="space-y-6"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: 0.2 }}
+            >
+              {[
+                { q: "Apakah harus punya akun untuk mendaftar?", a: "Tidak. Anda dapat langsung mengisi formulir pendaftaran tanpa membuat akun terlebih dahulu." },
+                { q: "Apa yang terjadi setelah saya mendaftar?", a: "Tim Chal Quranic akan menghubungi nomor WhatsApp yang dicantumkan untuk mengonfirmasi kebutuhan belajar dan jadwal." },
+                { q: "Bisa mendaftarkan lebih dari satu anak?", a: "Bisa. Dalam satu formulir, Anda dapat menambahkan lebih dari satu anak dan memilih kebutuhan belajar masing-masing." },
+                { q: "Apakah tersedia belajar online dan offline?", a: "Ya. Pilihan metode belajar dapat disesuaikan pada saat pendaftaran." },
+                { q: "Saya sudah memiliki akun, bagaimana cara masuk?", a: "Gunakan menu \"Masuk\" pada bagian atas halaman untuk mengakses akun Chal Quranic Anda." },
+                { q: "Kalau saya masih bingung sebelum mendaftar?", a: "Anda dapat menghubungi tim Chal Quranic melalui WhatsApp dengan menekan tombol bantuan." }
+              ].map((faq, i) => (
+                <div key={i} className="bg-white rounded-3xl p-6 lg:p-8 shadow-sm border border-slate-100">
+                  <h3 className="text-xl font-extrabold text-foreground mb-3">{faq.q}</h3>
+                  <p className="text-muted-foreground font-medium text-base lg:text-lg leading-relaxed">{faq.a}</p>
+                </div>
+              ))}
             </motion.div>
           </div>
         </section>

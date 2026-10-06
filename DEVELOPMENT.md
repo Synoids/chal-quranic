@@ -100,15 +100,18 @@ Chal Quranic is a private Al-Qur'an tutoring service offering both offline (prim
 
 ```mermaid
 graph TD
-    A[Landing Page] --> B[CTA Pendaftaran]
-    B --> C[Register / Login (if not auth)]
-    C --> D[Pilih Siapa yang Belajar (Self/Child)]
-    D --> E[Isi Data Learner]
-    E --> F[Isi Kebutuhan Pembelajaran / Enrollment]
-    F --> G[Submit Pendaftaran (PENDING)]
-    G --> H[Admin Activates (ACTIVE)]
-    H --> I[Dashboard Available]
+    A[Visitor] --> B[Public Registration /daftar]
+    B --> C[Submit Form registrations: PENDING]
+    C --> D[WhatsApp Follow-up]
+    D --> E[Admin Accepts Registration: ACTIVE]
+    E --> F[Learning Service Begins]
+    F --> G[Account Access Provided when available]
+    G --> H[Student Login /login]
 ```
+
+**Note on Public Registration Flow:**
+- Public registration (`/daftar`) **DOES NOT** require an account, email, or password.
+- The "Masuk" (`/login`) button is strictly for users who already have an account/access provisioned.
 
 **Teacher / Learning Flow:**
 `Enrollment Active -> Teacher Assigned -> Schedule Created -> Teaching Session Occurs -> Teacher Logs Attendance/Report/Material -> Account Views History`
