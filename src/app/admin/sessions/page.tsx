@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { format } from "date-fns";
 import { id as localeId } from "date-fns/locale";
-import { BookOpen, Search, MessageCircle, Clock, User, UserCheck } from "lucide-react";
+import { BookOpen, Search, MessageCircle, Clock, User, UserCheck, ChevronDown, ChevronUp } from "lucide-react";
 
 type SessionRecord = {
   id: string;
@@ -16,7 +16,8 @@ type SessionRecord = {
   enrollments: {
     learners: {
       full_name: string;
-      profiles: { full_name: string; phone: string | null } | null; // Parent
+      relationship: string | null;
+      profiles: { full_name: string; phone: string | null } | null; // Parent/Self
     } | null;
     registrations: { contact_name: string; whatsapp_number: string } | null;
   } | null;
@@ -27,6 +28,7 @@ export default function AdminSessions() {
   const [sessions, setSessions] = useState<SessionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
   const fetchSessions = async () => {
     setLoading(true);
@@ -38,7 +40,7 @@ export default function AdminSessions() {
         enrollments (
           registrations ( contact_name, whatsapp_number ),
           learners ( 
-            full_name,
+            full_name, relationship,
             profiles ( full_name, phone )
           )
         )
@@ -82,13 +84,20 @@ export default function AdminSessions() {
 
     const dateStr = format(new Date(session.session_date), "EEEE, dd MMMM yyyy", { locale: localeId });
     
-    // Create a polite greeting
-    const greetingName = parentName === 'Ayah/Bunda' ? parentName : `Ayah/Bunda ${parentName}`;
+    const isSelf = session.enrollments?.learners?.relationship === 'SELF';
+    
+    // Create a polite greeting based on relationship
+    let greetingName = parentName;
+    if (isSelf) {
+       greetingName = `Bapak/Ibu/Sdr ${parentName}`;
+    } else {
+       greetingName = parentName === 'Ayah/Bunda' ? parentName : `Ayah/Bunda ${parentName}`;
+    }
     
     const message = `Assalamu'alaikum, ${greetingName}.
 Semoga ${greetingName} senantiasa dalam keadaan sehat dan selalu dalam lindungan Allah SWT. Aamiin. 🤲
 
-Berikut kami sampaikan *Progress Report* mengaji ananda *${learnerName}* bersama Chal Quranic:
+Berikut kami sampaikan *Progress Report* mengaji ${isSelf ? 'Anda' : `ananda *${learnerName}*`} bersama Chal Quranic:
 
 📅 *Tanggal:* ${dateStr}
 ⏱️ *Durasi:* ${session.duration_minutes} Menit
@@ -100,7 +109,7 @@ ${session.topic || '-'}
 📈 *Perkembangan:*
 ${session.student_progress || '-'}
 
-Terima kasih atas kepercayaannya. Semoga ananda semakin lancar dan berkah belajarnya! Aamiin. 🤲
+Terima kasih atas kepercayaannya. Semoga ${isSelf ? 'Anda' : 'ananda'} semakin lancar dan berkah belajarnya! Aamiin. 🤲
 
 Salam hangat,
 *Admin Chal Quranic*`;
@@ -129,6 +138,13 @@ Salam hangat,
     acc[eid].sessions.push(session);
     return acc;
   }, {} as Record<string, { learner: any, sessions: SessionRecord[] }>);
+
+  const toggleExpand = (eid: string) => {
+    setExpanded(prev => ({
+      ...prev,
+      [eid]: !prev[eid]
+    }));
+  };
 
   return (
     <div className="max-w-6xl mx-auto">
@@ -167,22 +183,32 @@ Salam hangat,
           <div className="grid grid-cols-1 gap-8">
             {Object.entries(groupedSessions).map(([eid, group]) => (
               <div key={eid} className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
-                <div className="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                <div 
+                  className="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center cursor-pointer hover:bg-slate-100 transition-colors"
+                  onClick={() => toggleExpand(eid)}
+                >
                   <div>
                     <h3 className="font-extrabold text-xl text-slate-800">
                       {group.learner?.full_name || 'Anak Unknown'}
                     </h3>
                     <p className="text-sm font-medium text-slate-500 mt-0.5">
-                      Ortu: {group.sessions[0]?.enrollments?.learners?.profiles?.full_name || group.sessions[0]?.enrollments?.registrations?.contact_name || '?'} 
+                      {group.learner?.relationship === 'SELF' ? 'Kontak Pribadi: ' : 'Ortu: '}
+                      {group.sessions[0]?.enrollments?.learners?.profiles?.full_name || group.sessions[0]?.enrollments?.registrations?.contact_name || '?'} 
                       ({group.sessions[0]?.enrollments?.learners?.profiles?.phone || group.sessions[0]?.enrollments?.registrations?.whatsapp_number || 'No WA Kosong'})
                     </p>
                   </div>
-                  <div className="bg-white px-3 py-1 rounded-lg border border-slate-200 text-xs font-bold text-slate-600 shadow-sm">
-                    {group.sessions.length} Pertemuan
+                  <div className="flex items-center gap-4">
+                    <div className="bg-white px-3 py-1 rounded-lg border border-slate-200 text-xs font-bold text-slate-600 shadow-sm">
+                      {group.sessions.length} Pertemuan
+                    </div>
+                    <div className="text-slate-400">
+                      {expanded[eid] ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
+                    </div>
                   </div>
                 </div>
                 
-                <div className="p-6">
+                {expanded[eid] && (
+                  <div className="p-6">
                   <div className="space-y-6">
                     {group.sessions.map(session => (
                       <div key={session.id} className="relative pl-6 before:absolute before:left-0 before:top-2 before:w-2 before:h-2 before:bg-primary before:rounded-full after:absolute after:left-1 after:top-4 after:w-px after:h-[calc(100%+1.5rem)] after:bg-slate-100 last:after:hidden">
@@ -231,6 +257,7 @@ Salam hangat,
                     ))}
                   </div>
                 </div>
+                )}
               </div>
             ))}
           </div>
