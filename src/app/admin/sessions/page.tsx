@@ -34,6 +34,7 @@ export default function AdminSessions() {
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [selectedSession, setSelectedSession] = useState<SessionRecord | null>(null);
   const [paymentMethod, setPaymentMethod] = useState("TRANSFER");
+  const [receiptUrl, setReceiptUrl] = useState("");
 
   const fetchSessions = async () => {
     setLoading(true);
@@ -143,12 +144,14 @@ Salam hangat,
       .update({ 
         payment_status: 'PAID',
         payment_method: paymentMethod,
-        payment_date: new Date().toISOString()
+        payment_date: new Date().toISOString(),
+        receipt_url: receiptUrl || null
       })
       .eq("id", selectedSession.id);
       
     setPaymentModalOpen(false);
     setSelectedSession(null);
+    setReceiptUrl("");
   };
 
   // Group by enrollment (Student)
@@ -223,6 +226,20 @@ Salam hangat,
                   Tunai (Cash)
                 </button>
               </div>
+            </div>
+
+            <div className="mb-8">
+              <label className="block text-sm font-bold text-slate-700 mb-2">Link Bukti Transfer (Opsional)</label>
+              <input 
+                type="url" 
+                value={receiptUrl}
+                onChange={(e) => setReceiptUrl(e.target.value)}
+                placeholder="Contoh: https://upload.ee/... atau GDrive"
+                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-blue-500 focus:border-blue-500 transition-colors"
+              />
+              <p className="text-[10px] text-slate-400 mt-1.5 leading-relaxed">
+                Anda bisa menggunakan layanan gratis seperti upload.ee lalu tempelkan link fotonya di sini.
+              </p>
             </div>
 
             <button 
