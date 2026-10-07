@@ -9,6 +9,7 @@ import { BookOpen, Search, MessageCircle, Clock, User, UserCheck, ChevronDown, C
 type SessionRecord = {
   id: string;
   session_date: string;
+  topic: string | null;
   student_progress: string | null;
   duration_minutes: number;
   payment_status: string;
