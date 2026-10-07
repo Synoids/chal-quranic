@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { format } from "date-fns";
 import { id as localeId } from "date-fns/locale";
-import { BookOpen, Search, MessageCircle, Clock, User, UserCheck, ChevronDown, ChevronUp, DollarSign } from "lucide-react";
+import { BookOpen, Search, MessageCircle, Clock, User, UserCheck, ChevronDown, ChevronUp, DollarSign, X } from "lucide-react";
 
 type SessionRecord = {
   id: string;
@@ -29,6 +29,11 @@ export default function AdminSessions() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  
+  // Payment Modal State
+  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [selectedSession, setSelectedSession] = useState<SessionRecord | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState("TRANSFER");
 
   const fetchSessions = async () => {
     setLoading(true);
@@ -125,18 +130,25 @@ Salam hangat,
     return learnerName.includes(term) || teacherName.includes(term);
   });
 
-  const togglePaymentStatus = async (sessionId: string, currentStatus: string) => {
-    const newStatus = currentStatus === 'PAID' ? 'UNPAID' : 'PAID';
+  const confirmPayment = async () => {
+    if (!selectedSession) return;
     
     // Optimistic UI update
     setSessions(prev => prev.map(s => 
-      s.id === sessionId ? { ...s, payment_status: newStatus } : s
+      s.id === selectedSession.id ? { ...s, payment_status: 'PAID' } : s
     ));
 
     await supabase
       .from("teaching_sessions")
-      .update({ payment_status: newStatus })
-      .eq("id", sessionId);
+      .update({ 
+        payment_status: 'PAID',
+        payment_method: paymentMethod,
+        payment_date: new Date().toISOString()
+      })
+      .eq("id", selectedSession.id);
+      
+    setPaymentModalOpen(false);
+    setSelectedSession(null);
   };
 
   // Group by enrollment (Student)
@@ -161,7 +173,68 @@ Salam hangat,
   };
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="max-w-6xl mx-auto pb-12 relative">
+      {/* Payment Modal */}
+      {paymentModalOpen && selectedSession && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+          <div className="bg-white rounded-[2rem] w-full max-w-md p-8 shadow-2xl relative">
+            <button 
+              onClick={() => setPaymentModalOpen(false)}
+              className="absolute top-6 right-6 text-slate-400 hover:text-slate-600 transition-colors"
+            >
+              <X className="w-6 h-6" />
+            </button>
+            
+            <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mb-6">
+              <DollarSign className="w-8 h-8" />
+            </div>
+            
+            <h2 className="text-2xl font-extrabold text-slate-800 mb-2">Konfirmasi Pembayaran</h2>
+            <p className="text-slate-500 font-medium mb-6">
+              Tandai sesi pertemuan ini sebagai Lunas.
+            </p>
+
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 mb-6">
+              <p className="text-sm font-bold text-slate-700 mb-1">
+                {selectedSession.enrollments?.learners?.full_name}
+              </p>
+              <p className="text-xs font-medium text-slate-500">
+                {format(new Date(selectedSession.session_date), "EEEE, dd MMMM yyyy", { locale: localeId })}
+              </p>
+            </div>
+
+            <div className="mb-8">
+              <label className="block text-sm font-bold text-slate-700 mb-3">Metode Pembayaran</label>
+              <div className="grid grid-cols-2 gap-3">
+                <button 
+                  onClick={() => setPaymentMethod("TRANSFER")}
+                  className={`px-4 py-3 rounded-xl font-bold text-sm border-2 transition-colors ${
+                    paymentMethod === "TRANSFER" ? "border-blue-600 bg-blue-50 text-blue-700" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                  }`}
+                >
+                  Transfer Bank
+                </button>
+                <button 
+                  onClick={() => setPaymentMethod("CASH")}
+                  className={`px-4 py-3 rounded-xl font-bold text-sm border-2 transition-colors ${
+                    paymentMethod === "CASH" ? "border-blue-600 bg-blue-50 text-blue-700" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                  }`}
+                >
+                  Tunai (Cash)
+                </button>
+              </div>
+            </div>
+
+            <button 
+              onClick={confirmPayment}
+              className="w-full py-4 bg-blue-600 text-white font-extrabold rounded-2xl hover:bg-blue-700 transition-colors shadow-sm"
+            >
+              Ya, Konfirmasi Lunas
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div>
           <h1 className="text-3xl font-extrabold text-slate-800 tracking-tight">Pantau Jurnal Kelas</h1>
@@ -268,24 +341,22 @@ Salam hangat,
                           >
                             <MessageCircle className="w-4 h-4" /> Kirim Report Ini ke WA
                           </button>
-                          <div className="flex items-center gap-3 bg-white border border-slate-200 shadow-sm px-4 py-1.5 rounded-xl">
-                            <span className="text-xs font-bold text-slate-600 flex items-center gap-1.5"><DollarSign className="w-4 h-4 text-slate-400" /> Status Bayar:</span>
+                          {session.payment_status === 'PAID' ? (
+                            <div className="flex items-center gap-2 bg-blue-50 border border-blue-200 px-4 py-2 rounded-xl">
+                              <CheckCircle className="w-4 h-4 text-blue-600" />
+                              <span className="text-xs font-bold text-blue-600">SUDAH LUNAS</span>
+                            </div>
+                          ) : (
                             <button 
-                              onClick={() => togglePaymentStatus(session.id, session.payment_status || 'UNPAID')}
-                              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
-                                session.payment_status === 'PAID' ? 'bg-blue-500' : 'bg-slate-200'
-                              }`}
+                              onClick={() => {
+                                setSelectedSession(session);
+                                setPaymentModalOpen(true);
+                              }}
+                              className="inline-flex items-center gap-2 px-4 py-2 bg-white text-slate-600 hover:bg-slate-50 border border-slate-200 rounded-xl font-bold text-xs transition-colors shadow-sm"
                             >
-                              <span 
-                                className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${
-                                  session.payment_status === 'PAID' ? 'translate-x-6' : 'translate-x-1'
-                                }`} 
-                              />
+                              <DollarSign className="w-4 h-4 text-slate-400" /> Catat Pembayaran
                             </button>
-                            <span className={`text-xs font-bold ${session.payment_status === 'PAID' ? 'text-blue-600' : 'text-slate-400'}`}>
-                              {session.payment_status === 'PAID' ? 'LUNAS' : 'BELUM'}
-                            </span>
-                          </div>
+                          )}
                         </div>
                       </div>
                     ))}
