@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { format } from "date-fns";
 import { id as localeId } from "date-fns/locale";
-import { BookOpen, Search, MessageCircle, Clock, User, UserCheck, ChevronDown, ChevronUp, DollarSign, X } from "lucide-react";
+import { BookOpen, Search, MessageCircle, Clock, User, UserCheck, ChevronDown, ChevronUp, DollarSign, X, CheckCircle } from "lucide-react";
 
 type SessionRecord = {
   id: string;
