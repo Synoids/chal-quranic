@@ -63,6 +63,7 @@ export default function AdminSessions() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchSessions();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

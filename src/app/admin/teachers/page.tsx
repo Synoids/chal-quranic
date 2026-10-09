@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Users, Plus, Mail, Phone, BookOpen, Search, UserCheck } from "lucide-react";
+import { Plus, Phone, BookOpen, Search, UserCheck } from "lucide-react";
 import { createTeacherAction } from "./actions";
 
 type TeacherProfile = {
@@ -42,6 +42,7 @@ export default function AdminTeachers() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchTeachers();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

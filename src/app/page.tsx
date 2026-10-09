@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Clock, MapPin, Globe, CheckCircle2, Sparkles, Heart, Quote } from "lucide-react";
+import { Clock, MapPin, Globe, CheckCircle2, Sparkles, Quote } from "lucide-react";
 import { WhatsAppLink } from "@/components/WhatsAppLink";
 
 const fadeUp = {
@@ -155,9 +155,9 @@ export default function Home() {
                   >
                     Daftarkan Anak
                   </Link>
-                  <WhatsAppLink className="text-foreground hover:text-primary px-4 py-2 font-bold text-base transition-colors">
-                    Tanya via WhatsApp
-                  </WhatsAppLink>
+                  <Link href="#program" className="text-foreground hover:text-primary px-4 py-2 font-bold text-base transition-colors">
+                    Pelajari Program
+                  </Link>
                 </motion.div>
               </motion.div>
 

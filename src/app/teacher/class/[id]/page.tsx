@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { format } from "date-fns";
 import { id as localeId } from "date-fns/locale";
-import { ArrowLeft, Calendar, BookOpen, Clock, MapPin, CheckCircle, FileText, User } from "lucide-react";
+import { ArrowLeft, Calendar, BookOpen, Clock, MapPin, CheckCircle, FileText, User, Pencil } from "lucide-react";
 
 type EnrollmentDetail = {
   id: string;
@@ -53,6 +53,7 @@ export default function TeacherClassDetail() {
     teacher_notes: ''
   });
   const [formLoading, setFormLoading] = useState(false);
+  const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const fetchData = async () => {
@@ -91,6 +92,7 @@ export default function TeacherClassDetail() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -101,37 +103,81 @@ export default function TeacherClassDetail() {
     setFormLoading(true);
 
     const payload = {
-      enrollment_id: enrollment.id,
-      teacher_id: teacherId,
       session_date: sessionForm.session_date,
-      attendance: 'PRESENT',
-      schedule_id: null,
       topic: sessionForm.topic || null,
       student_progress: sessionForm.student_progress || null,
       teacher_notes: sessionForm.teacher_notes || null,
       duration_minutes: sessionForm.duration_minutes
     };
 
-    const { error } = await supabase
-      .from("teaching_sessions")
-      .insert(payload);
-
-    if (!error) {
-      alert("Jurnal Kelas berhasil disimpan!");
-      setIsAddingSession(false);
-      setSessionForm({
-        ...sessionForm,
-        topic: '',
-        student_progress: '',
-        teacher_notes: '',
-        duration_minutes: 60
-      });
-      fetchData();
+    if (editingSessionId) {
+      const { error } = await supabase
+        .from("teaching_sessions")
+        .update(payload)
+        .eq("id", editingSessionId);
+      
+      if (!error) {
+        alert("Jurnal Kelas berhasil diperbarui!");
+      } else {
+        alert("Gagal memperbarui Jurnal Kelas.");
+        console.error(error);
+      }
     } else {
-      alert("Gagal menyimpan Jurnal Kelas.");
-      console.error(error);
+      const { error } = await supabase
+        .from("teaching_sessions")
+        .insert({
+          ...payload,
+          enrollment_id: enrollment.id,
+          teacher_id: teacherId,
+          attendance: 'PRESENT',
+          schedule_id: null
+        });
+
+      if (!error) {
+        alert("Jurnal Kelas berhasil disimpan!");
+      } else {
+        alert("Gagal menyimpan Jurnal Kelas.");
+        console.error(error);
+      }
     }
+
+    setIsAddingSession(false);
+    setEditingSessionId(null);
+    setSessionForm({
+      session_date: format(new Date(), 'yyyy-MM-dd'),
+      duration_minutes: 60,
+      topic: '',
+      student_progress: '',
+      teacher_notes: ''
+    });
+    fetchData();
     setFormLoading(false);
+  };
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const handleEditSession = (session: any) => {
+    setEditingSessionId(session.id);
+    setSessionForm({
+      session_date: format(new Date(session.session_date), 'yyyy-MM-dd'),
+      duration_minutes: session.duration_minutes,
+      topic: session.topic || '',
+      student_progress: session.student_progress || '',
+      teacher_notes: session.teacher_notes || ''
+    });
+    setIsAddingSession(true);
+    window.scrollTo({ top: 300, behavior: 'smooth' });
+  };
+
+  const handleCancelSession = () => {
+    setIsAddingSession(false);
+    setEditingSessionId(null);
+    setSessionForm({
+      session_date: format(new Date(), 'yyyy-MM-dd'),
+      duration_minutes: 60,
+      topic: '',
+      student_progress: '',
+      teacher_notes: ''
+    });
   };
 
   if (loading) {
@@ -271,7 +317,7 @@ export default function TeacherClassDetail() {
 
             {isAddingSession && (
               <form onSubmit={handleSubmitSession} className="bg-indigo-50/50 border border-indigo-100 rounded-2xl p-6 mb-8">
-                <h3 className="font-extrabold text-indigo-900 mb-4">Input Sesi Mengajar</h3>
+                <h3 className="font-extrabold text-indigo-900 mb-4">{editingSessionId ? 'Edit Sesi Mengajar' : 'Input Sesi Mengajar'}</h3>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                   <div>
@@ -333,7 +379,7 @@ export default function TeacherClassDetail() {
                   </button>
                   <button 
                     type="button"
-                    onClick={() => setIsAddingSession(false)}
+                    onClick={handleCancelSession}
                     disabled={formLoading}
                     className="px-6 py-2.5 bg-white border border-slate-300 text-slate-700 font-bold rounded-xl hover:bg-slate-50 transition-colors"
                   >
@@ -354,13 +400,22 @@ export default function TeacherClassDetail() {
                     </div>
                     {/* Card */}
                     <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] p-5 rounded-2xl bg-white border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs font-extrabold text-indigo-500 bg-indigo-50 px-2 py-1 rounded-md">
-                          {format(new Date(session.session_date), "dd MMM yyyy", { locale: localeId })}
-                        </span>
-                        <span className="text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wider bg-slate-100 text-slate-600">
-                          {session.duration_minutes} Menit
-                        </span>
+                      <div className="flex items-start justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-extrabold text-indigo-500 bg-indigo-50 px-2 py-1 rounded-md">
+                            {format(new Date(session.session_date), "dd MMM yyyy", { locale: localeId })}
+                          </span>
+                          <span className="text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wider bg-slate-100 text-slate-600">
+                            {session.duration_minutes} Menit
+                          </span>
+                        </div>
+                        <button 
+                          onClick={() => handleEditSession(session)}
+                          className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                          title="Edit Jurnal"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
                       </div>
                       <h4 className="font-bold text-slate-800 text-sm mb-1">{session.topic || 'Tanpa Keterangan Materi'}</h4>
                       {session.student_progress && (

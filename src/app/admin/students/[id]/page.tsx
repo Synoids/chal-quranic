@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, UserCheck, Calendar, BookOpen, Clock, MapPin, CheckCircle, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, UserCheck, Calendar, BookOpen, Clock, MapPin, CheckCircle, Plus, Trash2, Copy } from "lucide-react";
 
 type EnrollmentDetail = {
   id: string;
@@ -12,7 +12,7 @@ type EnrollmentDetail = {
   learning_mode: string;
   address: string | null;
   current_ability: string | null;
-  learners: { full_name: string } | null;
+  learners: { id: string; full_name: string; profile_id: string | null } | null;
   programs: { name: string } | null;
   teacher_assignments: {
     id: string;
@@ -44,6 +44,12 @@ export default function StudentDetailPage() {
   const [isAssigning, setIsAssigning] = useState(false);
   const [selectedTeacherId, setSelectedTeacherId] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
+  
+  // Account Creation States
+  const [isCreatingAccount, setIsCreatingAccount] = useState(false);
+  const [accountError, setAccountError] = useState("");
+  const [createdCredentials, setCreatedCredentials] = useState<{email: string, password: string, name: string} | null>(null);
+  const [parentAccount, setParentAccount] = useState<{email: string, phone: string} | null>(null);
 
   const fetchData = async () => {
     setLoading(true);
@@ -54,7 +60,7 @@ export default function StudentDetailPage() {
       .from("enrollments")
       .select(`
         id, status, learning_mode, address, current_ability,
-        learners ( full_name ),
+        learners ( id, full_name, profile_id ),
         programs ( name ),
         teacher_assignments ( id, status, profiles ( id, full_name ) ),
         schedules ( id, day_of_week, start_time, end_time )
@@ -75,6 +81,18 @@ export default function StudentDetailPage() {
       
     if (teacherData) {
       setTeachers(teacherData);
+    }
+
+    if (enrollData && enrollData.learners) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const learnerData = Array.isArray(enrollData.learners) ? enrollData.learners[0] : (enrollData.learners as any);
+      if (learnerData && learnerData.profile_id) {
+        const { getParentAccountAction } = await import('../actions');
+        const accountResult = await getParentAccountAction(learnerData.profile_id);
+        if (accountResult.success) {
+          setParentAccount({ email: accountResult.email || "", phone: accountResult.phone || "" });
+        }
+      }
     }
 
     setLoading(false);
@@ -127,6 +145,62 @@ export default function StudentDetailPage() {
       console.error(error);
     }
     setActionLoading(false);
+  };
+
+  const handleCreateAccount = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!enrollment || !enrollment.learners) return;
+
+    setAccountError("");
+    setActionLoading(true);
+
+    const formData = new FormData(e.currentTarget);
+    formData.append("learner_id", enrollment.learners.id);
+
+    const email = formData.get("email") as string;
+    const password = formData.get("password") as string;
+    const parentName = formData.get("full_name") as string || enrollment.learners.full_name;
+
+    // Call the server action
+    const { createStudentAccountAction } = await import('../actions');
+    const result = await createStudentAccountAction(formData);
+
+    if (result.success) {
+      setCreatedCredentials({ email, password, name: parentName });
+      setIsCreatingAccount(false);
+      fetchData();
+    } else {
+      setAccountError(result.error || "Terjadi kesalahan.");
+    }
+    setActionLoading(false);
+  };
+
+  const handleResetPassword = async () => {
+    if (!enrollment?.learners?.profile_id) return;
+    const newPassword = prompt("Masukkan password sementara baru untuk wali murid ini:");
+    if (!newPassword) return;
+
+    setActionLoading(true);
+    const { resetParentPasswordAction } = await import('../actions');
+    const result = await resetParentPasswordAction(enrollment.learners.profile_id, newPassword);
+    if (result.success) {
+      setCreatedCredentials({ 
+        email: parentAccount?.email || "", 
+        password: newPassword, 
+        name: `Wali dari ${getLearnerName()}` 
+      });
+      alert("Password berhasil di-reset!");
+    } else {
+      alert("Gagal mereset password: " + result.error);
+    }
+    setActionLoading(false);
+  };
+
+  const copyCredentials = () => {
+    if (!createdCredentials) return;
+    const text = `Assalamu'alaikum.\nBerikut adalah detail akun akses Portal Murid Chal Quranic untuk Ananda ${createdCredentials.name}:\n\nEmail: ${createdCredentials.email}\nPassword: ${createdCredentials.password}\n\nSilakan login di portal kami. Terima kasih!`;
+    navigator.clipboard.writeText(text);
+    alert("Berhasil disalin ke clipboard!");
   };
 
   const handleAddSchedule = async () => {
@@ -233,7 +307,157 @@ export default function StudentDetailPage() {
             </span>
           </p>
         </div>
+        
+        {/* Account Management */}
+        {enrollment.learners && !Array.isArray(enrollment.learners) && (
+          !enrollment.learners.profile_id ? (
+            <button 
+              onClick={() => setIsCreatingAccount(true)}
+              className="px-6 py-3 bg-foreground text-white font-bold rounded-xl hover:bg-slate-800 transition-colors shadow-sm"
+            >
+              Buatkan Akun Login
+            </button>
+          ) : (
+            <div className="flex flex-col items-end gap-2">
+              <div className="bg-emerald-50 border border-emerald-100 px-4 py-2 rounded-lg flex items-center gap-3">
+                <CheckCircle className="w-5 h-5 text-emerald-500 flex-shrink-0" />
+                <div className="text-right">
+                  <p className="text-xs font-bold text-emerald-700">Akun Wali Aktif</p>
+                  <p className="text-sm font-medium text-emerald-600 mt-0.5">{parentAccount ? parentAccount.email : 'Memuat email...'}</p>
+                </div>
+              </div>
+              <button 
+                onClick={handleResetPassword}
+                disabled={actionLoading}
+                className="text-xs font-bold text-slate-500 hover:text-slate-700 underline underline-offset-2 disabled:opacity-50"
+              >
+                Reset Password (Bila Lupa)
+              </button>
+            </div>
+          )
+        )}
       </div>
+
+      {/* Account Creation Modal */}
+      {isCreatingAccount && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+          <div className="bg-white rounded-[2rem] w-full max-w-md p-8 shadow-2xl">
+            <h2 className="text-2xl font-extrabold text-foreground mb-2">Buat Akun Login</h2>
+            <p className="text-muted-foreground font-medium mb-6">Akun ini digunakan orang tua untuk memantau jurnal dan jadwal kelas.</p>
+
+            {accountError && (
+              <div className="mb-6 p-4 bg-rose-50 text-rose-600 rounded-xl text-sm font-bold border border-rose-200">
+                {accountError}
+              </div>
+            )}
+
+            <form onSubmit={handleCreateAccount} className="space-y-4">
+              <div>
+                <label className="block text-sm font-bold text-foreground mb-2">Nama Pemilik Akun (Wali Murid)</label>
+                <input 
+                  type="text" 
+                  name="full_name"
+                  required
+                  defaultValue={`Wali dari ${getLearnerName()}`}
+                  className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:ring-primary focus:border-primary"
+                  placeholder="Contoh: Budi Santoso"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-foreground mb-2">Email</label>
+                <input 
+                  type="email" 
+                  name="email"
+                  required
+                  className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:ring-primary focus:border-primary"
+                  placeholder="Contoh: wali@email.com"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-foreground mb-2">Password Login</label>
+                <input 
+                  type="text" 
+                  name="password"
+                  required
+                  className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:ring-primary focus:border-primary"
+                  placeholder="Minimal 6 karakter"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-foreground mb-2">No. WhatsApp</label>
+                <input 
+                  type="tel" 
+                  name="phone"
+                  className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:ring-primary focus:border-primary"
+                  placeholder="Opsional"
+                />
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button 
+                  type="button"
+                  onClick={() => setIsCreatingAccount(false)}
+                  className="px-4 py-3 bg-slate-100 text-slate-700 font-bold rounded-xl hover:bg-slate-200 transition-colors w-1/3"
+                >
+                  Batal
+                </button>
+                <button 
+                  type="submit"
+                  disabled={actionLoading}
+                  className="flex-1 py-3 bg-primary text-white font-bold rounded-xl hover:bg-rose-600 transition-colors disabled:opacity-50"
+                >
+                  {actionLoading ? "Menyimpan..." : "Buat Akun & Kaitkan"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Credentials Success Modal */}
+      {createdCredentials && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+          <div className="bg-white rounded-[2rem] w-full max-w-md p-8 shadow-2xl text-center">
+            <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+              <CheckCircle className="w-10 h-10 text-green-500" />
+            </div>
+            <h2 className="text-2xl font-extrabold text-foreground mb-2">Akun Berhasil Dibuat!</h2>
+            <p className="text-muted-foreground font-medium mb-6 text-sm">
+              Silakan *screenshot* layar ini atau *copy* detail akun di bawah untuk dikirimkan kepada orang tua murid.
+            </p>
+
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-5 mb-6 text-left space-y-3">
+              <div>
+                <p className="text-xs font-bold text-slate-400 mb-1 uppercase">Portal Login</p>
+                <p className="font-bold text-slate-700 font-mono text-sm">chal-quranic.vercel.app/login</p>
+              </div>
+              <div>
+                <p className="text-xs font-bold text-slate-400 mb-1 uppercase">Email Akses</p>
+                <p className="font-bold text-primary font-mono text-sm break-all">{createdCredentials.email}</p>
+              </div>
+              <div>
+                <p className="text-xs font-bold text-slate-400 mb-1 uppercase">Password Sementara</p>
+                <p className="font-bold text-primary font-mono text-sm">{createdCredentials.password}</p>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              <button 
+                onClick={copyCredentials}
+                className="w-full flex items-center justify-center gap-2 py-3 bg-slate-800 text-white font-bold rounded-xl hover:bg-slate-700 transition-colors shadow-sm"
+              >
+                <Copy className="w-4 h-4" /> Copy Format Pesan WhatsApp
+              </button>
+              <button 
+                onClick={() => setCreatedCredentials(null)}
+                className="w-full py-3 bg-slate-100 text-slate-600 font-bold rounded-xl hover:bg-slate-200 transition-colors"
+              >
+                Tutup Jendela
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="grid md:grid-cols-2 gap-6">
         {/* Kolom Kiri: Info & Guru */}
