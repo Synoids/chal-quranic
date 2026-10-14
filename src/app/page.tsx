@@ -2,8 +2,8 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion } from "framer-motion";
-import { Clock, MapPin, Globe, CheckCircle2, Sparkles, Quote } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Clock, MapPin, Globe, CheckCircle2, Sparkles, Quote, Menu, X } from "lucide-react";
 import { WhatsAppLink } from "@/components/WhatsAppLink";
 
 const fadeUp = {
@@ -34,6 +34,7 @@ export default function Home() {
   const [showMoreGallery, setShowMoreGallery] = useState(false);
   const [activeSection, setActiveSection] = useState("");
   const [isScrolled, setIsScrolled] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -59,10 +60,11 @@ export default function Home() {
   }, []);
 
   const navLinks = [
-    { id: 'program', label: 'Cara Belajar' },
-    { id: 'biaya', label: 'Biaya' },
-    { id: 'galeri', label: 'Galeri' },
-    { id: 'testimoni', label: 'Testimoni' }
+    { id: 'program', label: 'Cara Belajar', href: '#program' },
+    { id: 'biaya', label: 'Biaya', href: '#biaya' },
+    { id: 'profil-pengajar', label: 'Profil Pengajar', href: '/profil-pengajar' },
+    { id: 'galeri', label: 'Galeri', href: '#galeri' },
+    { id: 'testimoni', label: 'Testimoni', href: '#testimoni' }
   ];
 
   return (
@@ -77,7 +79,7 @@ export default function Home() {
             {navLinks.map(link => (
               <Link 
                 key={link.id} 
-                href={`#${link.id}`} 
+                href={link.href} 
                 className={`relative px-4 py-2 transition-colors ${activeSection === link.id ? 'text-primary' : 'hover:text-primary'}`}
               >
                 {activeSection === link.id && (
@@ -108,8 +110,45 @@ export default function Home() {
             >
               Daftarkan Anak
             </Link>
+
+            {/* Mobile Hamburger Toggle */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(prev => !prev)}
+              aria-label="Menu navigasi"
+              className="md:hidden p-2 text-foreground/80 hover:text-primary rounded-xl focus:outline-none"
+            >
+              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
           </div>
         </div>
+
+        {/* Mobile Dropdown Menu */}
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className="md:hidden px-6 pt-3 pb-4 border-t border-slate-100 flex flex-col gap-1 bg-white/95 backdrop-blur-md shadow-lg"
+            >
+              {navLinks.map(link => (
+                <Link
+                  key={link.id}
+                  href={link.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`px-4 py-2.5 rounded-xl font-bold text-sm transition-colors ${
+                    activeSection === link.id 
+                      ? 'bg-rose-50 text-primary font-extrabold' 
+                      : 'text-foreground/80 hover:text-primary hover:bg-slate-50'
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </nav>
 
       <main>
@@ -690,7 +729,7 @@ export default function Home() {
                 viewport={{ once: true }}
                 transition={{ delay: 0.1 }}
               >
-                Momen hangat kebersamaan pengajar Chal Quranic mendampingi anak-anak belajar Al-Qur&apos;an, baik di rumah maupun secara virtual.
+                Momen hangat kebersamaan pengajar Chal Quranic mendampingi ananda belajar Al-Qur&apos;an dan Iqro&apos;, baik privat di rumah maupun kelas online.
               </motion.p>
             </div>
 
@@ -707,58 +746,78 @@ export default function Home() {
 
               <div className="grid grid-cols-2 md:grid-cols-12 gap-4 lg:gap-6 items-center">
                 
-                {/* Left Column: Primary Portrait (Offline) */}
-                <motion.div variants={fadeUp} className="col-span-2 md:col-span-5 relative h-[300px] md:h-[420px] lg:h-[480px] rounded-[2rem] overflow-hidden group shadow-sm">
+                {/* Left Column: Primary Portrait - Pengajar bersama murid */}
+                <motion.div variants={fadeUp} className="col-span-2 md:col-span-5 relative h-[360px] md:h-[480px] lg:h-[540px] rounded-[2rem] overflow-hidden group shadow-sm bg-slate-100">
                   <Image 
-                    src="/images/learning/offline-1.jpeg"
-                    alt="Suasana belajar mengaji offline"
+                    src="/images/learning/kegiatan-bersama-ustadzah.jpeg"
+                    alt="Kebersamaan pengajar Chal Quranic mendampingi anak-anak belajar mengaji"
                     fill
-                    className="object-cover object-bottom transition-transform duration-700 group-hover:scale-105"
+                    className="object-cover object-[center_25%] transition-transform duration-700 group-hover:scale-105"
                   />
+                  <div className="absolute bottom-4 left-4">
+                    <div className="bg-white/90 backdrop-blur-sm text-foreground font-bold px-3.5 py-1.5 rounded-full text-xs shadow-xs">
+                      Pendampingan Ramah & Hangat
+                    </div>
+                  </div>
                 </motion.div>
                 
-                {/* Middle Column: Two Medium Photos */}
+                {/* Middle Column: Two Focused Photos (Bimbingan Iqro & Kelas Interaktif) */}
                 <div className="col-span-1 md:col-span-4 flex flex-col gap-4 lg:gap-6">
-                  <motion.div variants={fadeUp} className="relative h-[150px] md:h-[220px] lg:h-[250px] rounded-[1.5rem] lg:rounded-[2rem] overflow-hidden group shadow-sm">
+                  <motion.div variants={fadeUp} className="relative h-[160px] md:h-[220px] lg:h-[240px] rounded-[1.5rem] lg:rounded-[2rem] overflow-hidden group shadow-sm bg-slate-100">
                     <Image 
-                      src="/images/learning/WhatsApp Image 2026-09-25 at 07.08.16 (1).jpeg"
-                      alt="Kegiatan pembelajaran"
+                      src="/images/learning/baca-iqro-anak.jpeg"
+                      alt="Anak fokus membaca buku Iqro dengan bimbingan telaten"
                       fill
                       className="object-cover transition-transform duration-700 group-hover:scale-105"
                     />
-                  </motion.div>
-                  <motion.div variants={fadeUp} className="relative h-[130px] md:h-[180px] lg:h-[200px] rounded-[1.5rem] lg:rounded-[2rem] overflow-hidden group shadow-sm">
-                    <Image 
-                      src="/images/learning/online-1.jpeg"
-                      alt="Sesi online interaktif"
-                      fill
-                      className="object-cover transition-transform duration-700 group-hover:scale-105"
-                    />
-                    <div className="absolute bottom-3 left-3 hidden md:block">
+                    <div className="absolute bottom-3 left-3">
                       <div className="bg-white/90 backdrop-blur-sm text-foreground font-bold px-3 py-1 rounded-full text-[10px] uppercase tracking-wider">
-                        Online
+                        Iqro&apos; Dasar
+                      </div>
+                    </div>
+                  </motion.div>
+                  <motion.div variants={fadeUp} className="relative h-[150px] md:h-[200px] lg:h-[240px] rounded-[1.5rem] lg:rounded-[2rem] overflow-hidden group shadow-sm bg-slate-100">
+                    <Image 
+                      src="/images/learning/tahsin-al-quran-anak.jpeg"
+                      alt="Anak menyimak dan membaca ayat Al-Quran dengan tartil"
+                      fill
+                      className="object-cover transition-transform duration-700 group-hover:scale-105"
+                    />
+                    <div className="absolute bottom-3 left-3">
+                      <div className="bg-white/90 backdrop-blur-sm text-foreground font-bold px-3 py-1 rounded-full text-[10px] uppercase tracking-wider">
+                        Tahsin & Tilawah
                       </div>
                     </div>
                   </motion.div>
                 </div>
 
-                {/* Right Column: Two Smaller Accent Photos */}
-                <div className="col-span-1 md:col-span-3 flex flex-col gap-4 lg:gap-6 md:-mt-8">
-                  <motion.div variants={fadeUp} className="relative h-[130px] md:h-[160px] lg:h-[180px] rounded-[1.5rem] lg:rounded-[2rem] overflow-hidden group shadow-sm">
+                {/* Right Column: Privat Rumah & Online */}
+                <div className="col-span-1 md:col-span-3 flex flex-col gap-4 lg:gap-6 md:-mt-6">
+                  <motion.div variants={fadeUp} className="relative h-[150px] md:h-[210px] lg:h-[230px] rounded-[1.5rem] lg:rounded-[2rem] overflow-hidden group shadow-sm bg-slate-100">
                     <Image 
-                      src="/images/learning/WhatsApp Image 2026-09-25 at 07.07.24.jpeg"
-                      alt="Suasana belajar offline"
+                      src="/images/learning/mengaji-remaja.jpeg"
+                      alt="Santri remaja tekun tadarus dan mengkaji Al-Quran"
                       fill
                       className="object-cover transition-transform duration-700 group-hover:scale-105"
                     />
+                    <div className="absolute bottom-3 left-3">
+                      <div className="bg-white/90 backdrop-blur-sm text-foreground font-bold px-3 py-1 rounded-full text-[10px] uppercase tracking-wider">
+                        Tadarus Al-Qur&apos;an
+                      </div>
+                    </div>
                   </motion.div>
-                  <motion.div variants={fadeUp} className="relative h-[150px] md:h-[240px] lg:h-[280px] rounded-[1.5rem] lg:rounded-[2rem] overflow-hidden group shadow-sm">
+                  <motion.div variants={fadeUp} className="relative h-[160px] md:h-[210px] lg:h-[250px] rounded-[1.5rem] lg:rounded-[2rem] overflow-hidden group shadow-sm bg-slate-100">
                     <Image 
-                      src="/images/learning/online-2.jpeg"
-                      alt="Interaksi pengajar"
+                      src="/images/learning/online-1.jpeg"
+                      alt="Kelas mengaji online interaktif via video call"
                       fill
                       className="object-cover transition-transform duration-700 group-hover:scale-105"
                     />
+                    <div className="absolute bottom-3 left-3">
+                      <div className="bg-white/90 backdrop-blur-sm text-foreground font-bold px-3 py-1 rounded-full text-[10px] uppercase tracking-wider">
+                        Kelas Online
+                      </div>
+                    </div>
                   </motion.div>
                 </div>
 
@@ -774,26 +833,26 @@ export default function Home() {
                 transition={{ duration: 0.5 }}
               >
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 lg:gap-6">
-                  <div className="relative h-[200px] md:h-[250px] rounded-[1.5rem] lg:rounded-[2rem] overflow-hidden group shadow-sm">
+                  <div className="relative h-[200px] md:h-[250px] rounded-[1.5rem] lg:rounded-[2rem] overflow-hidden group shadow-sm bg-slate-100">
                     <Image 
-                      src="/images/learning/WhatsApp Image 2026-09-25 at 07.07.23 (2).jpeg"
-                      alt="Momen belajar ngaji tambahan"
+                      src="/images/learning/offline-1.jpeg"
+                      alt="Suasana bimbingan mengaji tatap muka"
                       fill
                       className="object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                   </div>
-                  <div className="relative h-[200px] md:h-[250px] rounded-[1.5rem] lg:rounded-[2rem] overflow-hidden group shadow-sm">
+                  <div className="relative h-[200px] md:h-[250px] rounded-[1.5rem] lg:rounded-[2rem] overflow-hidden group shadow-sm bg-slate-100">
                     <Image 
-                      src="/images/learning/WhatsApp Image 2026-09-25 at 07.07.25.jpeg"
-                      alt="Momen belajar ngaji tambahan"
+                      src="/images/learning/online-2.jpeg"
+                      alt="Bimbingan online membaca Al-Quran"
                       fill
                       className="object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                   </div>
-                  <div className="relative h-[200px] md:h-[250px] rounded-[1.5rem] lg:rounded-[2rem] overflow-hidden group shadow-sm col-span-2 md:col-span-1">
+                  <div className="relative h-[200px] md:h-[250px] rounded-[1.5rem] lg:rounded-[2rem] overflow-hidden group shadow-sm col-span-2 md:col-span-1 bg-slate-100">
                     <Image 
-                      src="/images/learning/WhatsApp Image 2026-09-25 at 07.08.53.jpeg"
-                      alt="Momen belajar ngaji tambahan"
+                      src="/images/learning/WhatsApp Image 2026-09-25 at 07.08.16 (1).jpeg"
+                      alt="Pendampingan membaca Iqro dengan buku panduan"
                       fill
                       className="object-cover transition-transform duration-700 group-hover:scale-105"
                     />
@@ -825,7 +884,7 @@ export default function Home() {
 
         {/* REAL TESTIMONIAL */}
         <section id="testimoni" className="py-24 lg:py-32 bg-secondary/10">
-          <div className="container mx-auto px-6 lg:px-12 max-w-5xl">
+          <div className="container mx-auto px-6 lg:px-12 max-w-6xl">
             <div className="text-center mb-16">
               <OrganicShapeBlob className="w-24 h-24 text-secondary/30 mx-auto mb-6" />
               <motion.h2 
@@ -836,42 +895,87 @@ export default function Home() {
               >
                 Cerita dari Ayah & Bunda
               </motion.h2>
+              <motion.p 
+                className="text-lg text-muted-foreground font-medium mt-3 max-w-2xl mx-auto"
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: 0.1 }}
+              >
+                Umpan balik langsung dari orang tua yang mempercayakan pendampingan mengaji ananda di Chal Quranic.
+              </motion.p>
             </div>
             
-            <motion.div 
-              className="bg-white rounded-[3rem] p-8 lg:p-14 shadow-xl shadow-primary/5 border border-slate-100 text-left relative overflow-hidden"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.2 }}
-            >
-              <div className="grid md:grid-cols-12 gap-10 lg:gap-14 items-center relative z-10">
-                <div className="md:col-span-7 space-y-6">
-                  <Quote className="w-12 h-12 text-primary/30" />
-                  <p className="text-xl lg:text-2xl font-medium text-foreground leading-relaxed">
-                    &ldquo;Alhamdulillah..perkembangan anak-anak kelihatan dlm 1 th ini. Ilmu tajwid bertambah, cara membaca alquran membaik, hapalan bertambah.
+            <div className="grid lg:grid-cols-2 gap-8 items-stretch">
+              {/* Testimoni 1: Bunda Khansa */}
+              <motion.div 
+                className="bg-white rounded-[2.5rem] p-7 sm:p-10 shadow-xl shadow-primary/5 border border-slate-100 flex flex-col justify-between relative overflow-hidden"
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: 0.1 }}
+              >
+                <div className="space-y-5 relative z-10">
+                  <Quote className="w-10 h-10 text-primary/30" />
+                  <p className="text-base sm:text-lg font-medium text-foreground leading-relaxed">
+                    &ldquo;Alhamdulillah.. perkembangan anak-anak kelihatan dlm 1 th ini. Ilmu tajwid bertambah, cara membaca alquran membaik, hapalan bertambah.
                     <br/><br/>
                     Bagi anak-anak pembelajaran di Chal Quranic menyenangkan, tdk membosankan karna mereka merasa mendapatkan ustazah yg memang benar-benar bisa mengajar 😊&rdquo;
                   </p>
-                  <div className="pt-6 border-t border-slate-100 mt-8">
-                    <p className="font-extrabold text-lg text-foreground">Bunda Khansa</p>
-                    <p className="text-muted-foreground font-medium">Orang tua murid Chal Quranic</p>
-                  </div>
                 </div>
-                
-                <div className="md:col-span-5 h-full">
-                  <div className="relative h-[300px] md:h-[450px] w-full rounded-2xl overflow-hidden shadow-sm border border-slate-100 bg-slate-50 rotate-1 transform-gpu">
+
+                <div className="pt-6 border-t border-slate-100 mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
+                  <div>
+                    <p className="font-extrabold text-base text-foreground">Bunda Khansa</p>
+                    <p className="text-muted-foreground text-xs font-medium">Orang tua murid Chal Quranic (SD Muhammadiyah)</p>
+                  </div>
+                  <div className="relative h-44 sm:h-48 w-full sm:w-36 rounded-xl overflow-hidden border border-slate-200 bg-slate-50 shrink-0">
                     <Image 
                       src="/images/testimonials/whatsapp-feedback-new.jpeg" 
-                      alt="Screenshot pesan WhatsApp testimoni asli dari orang tua" 
+                      alt="Tangkapan layar WhatsApp testimoni asli dari Bunda Khansa" 
                       fill 
-                      className="object-contain object-center scale-110" 
+                      className="object-contain object-top" 
                     />
                   </div>
                 </div>
-              </div>
-              <OrganicShapeBlob className="absolute -bottom-24 -right-24 w-96 h-96 text-secondary/10 -z-0 rotate-45" />
-            </motion.div>
+                <OrganicShapeBlob className="absolute -bottom-20 -right-20 w-64 h-64 text-secondary/10 -z-0" />
+              </motion.div>
+
+              {/* Testimoni 2: Bunda Dhia */}
+              <motion.div 
+                className="bg-white rounded-[2.5rem] p-7 sm:p-10 shadow-xl shadow-primary/5 border border-slate-100 flex flex-col justify-between relative overflow-hidden"
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: 0.2 }}
+              >
+                <div className="space-y-5 relative z-10">
+                  <Quote className="w-10 h-10 text-primary/30" />
+                  <p className="text-base sm:text-lg font-medium text-foreground leading-relaxed">
+                    &ldquo;Terimakasih ya miss. I don&apos;t have complain from your way to teach him. Terimakasih sudah sabar ya miss.&rdquo;
+                  </p>
+                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                    Apresiasi atas kesabaran dan metode mengajar privat yang telaten dalam membimbing ananda.
+                  </p>
+                </div>
+
+                <div className="pt-6 border-t border-slate-100 mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
+                  <div>
+                    <p className="font-extrabold text-base text-foreground">Bunda Dhia</p>
+                    <p className="text-muted-foreground text-xs font-medium">Orang tua murid Chal Quranic (Al-Azhar Cairo Palembang)</p>
+                  </div>
+                  <div className="relative h-44 sm:h-48 w-full sm:w-36 rounded-xl overflow-hidden border border-slate-200 bg-slate-50 shrink-0">
+                    <Image 
+                      src="/images/testimonials/whatsapp-feedback-bunda-dhia.jpeg" 
+                      alt="Tangkapan layar WhatsApp umpan balik asli dari Bunda Dhia" 
+                      fill 
+                      className="object-contain object-top" 
+                    />
+                  </div>
+                </div>
+                <OrganicShapeBlob className="absolute -bottom-20 -right-20 w-64 h-64 text-primary/10 -z-0" />
+              </motion.div>
+            </div>
           </div>
         </section>
 
@@ -952,17 +1056,26 @@ export default function Home() {
       {/* Footer */}
       <footer className="bg-background border-t border-slate-200 py-16 text-slate-600 font-medium">
         <div className="container mx-auto px-6 lg:px-12">
-          <div className="grid md:grid-cols-2 gap-8 items-center">
+          <div className="grid md:grid-cols-3 gap-8 items-start">
             <div>
               <Link href="/" className="font-extrabold text-2xl tracking-tight text-foreground flex items-center gap-2 mb-4">
                 <Sparkles className="w-5 h-5 text-accent" />
                 Chal Quranic
               </Link>
-              <p className="text-lg">Mendampingi langkah kecil menuju generasi Qur&apos;ani.</p>
+              <p className="text-base text-muted-foreground">Mendampingi langkah kecil menuju generasi Qur&apos;ani dengan metode yang hangat dan personal.</p>
             </div>
-            <div className="md:text-right space-y-2 flex flex-col md:items-end">
-              <p className="text-lg">📍 Palembang, Sumatera Selatan</p>
-              <WhatsAppLink className="text-lg text-slate-600 hover:text-primary justify-end" />
+            <div className="flex flex-col gap-2 text-sm font-bold">
+              <span className="text-foreground font-extrabold text-base mb-1">Navigasi</span>
+              <Link href="#program" className="hover:text-primary transition-colors">Cara Belajar</Link>
+              <Link href="#biaya" className="hover:text-primary transition-colors">Biaya & Paket</Link>
+              <Link href="/profil-pengajar" className="hover:text-primary text-primary transition-colors font-extrabold">Profil Pengajar</Link>
+              <Link href="#galeri" className="hover:text-primary transition-colors">Galeri Dokumentasi</Link>
+              <Link href="#testimoni" className="hover:text-primary transition-colors">Testimoni</Link>
+            </div>
+            <div className="space-y-2 flex flex-col md:items-end">
+              <span className="text-foreground font-extrabold text-base mb-1">Kontak & Lokasi</span>
+              <p className="text-base">📍 Palembang, Sumatera Selatan</p>
+              <WhatsAppLink className="text-base text-slate-600 hover:text-primary justify-end" />
             </div>
           </div>
         </div>
