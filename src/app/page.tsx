@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { Clock, MapPin, Globe, CheckCircle2, Sparkles, Quote, Menu, X } from "lucide-react";
+import { Clock, MapPin, Globe, CheckCircle2, Quote, Menu, X } from "lucide-react";
 import { WhatsAppLink } from "@/components/WhatsAppLink";
 
 const fadeUp = {
@@ -72,8 +72,15 @@ export default function Home() {
       {/* Navigation */}
       <nav className={`fixed top-0 w-full z-50 transition-all duration-300 ${isScrolled ? 'bg-background shadow-md py-4' : 'bg-transparent py-6'}`}>
         <div className="container mx-auto px-6 lg:px-12 flex items-center justify-between">
-          <Link href="/" className="font-extrabold text-xl lg:text-2xl tracking-tight text-foreground flex items-center gap-2">
-            Chal Quranic.
+          <Link href="/" className="flex items-center shrink-0" aria-label="Chal Quranic - Beranda">
+            <Image
+              src="/logo.jpeg"
+              alt="Logo Chal Quranic"
+              width={140}
+              height={56}
+              className="h-12 w-auto object-contain"
+              priority
+            />
           </Link>
           <div className="hidden md:flex gap-4 lg:gap-8 text-sm lg:text-base font-extrabold text-foreground/70">
             {navLinks.map(link => (
@@ -1058,9 +1065,14 @@ export default function Home() {
         <div className="container mx-auto px-6 lg:px-12">
           <div className="grid md:grid-cols-3 gap-8 items-start">
             <div>
-              <Link href="/" className="font-extrabold text-2xl tracking-tight text-foreground flex items-center gap-2 mb-4">
-                <Sparkles className="w-5 h-5 text-accent" />
-                Chal Quranic
+              <Link href="/" className="inline-flex items-center mb-4" aria-label="Chal Quranic - Beranda">
+                <Image
+                  src="/logo.jpeg"
+                  alt="Logo Chal Quranic"
+                  width={120}
+                  height={48}
+                  className="h-10 w-auto object-contain"
+                />
               </Link>
               <p className="text-base text-muted-foreground">Mendampingi langkah kecil menuju generasi Qur&apos;ani dengan metode yang hangat dan personal.</p>
             </div>

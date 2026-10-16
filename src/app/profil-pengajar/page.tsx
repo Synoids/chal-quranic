@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   Download, 
@@ -10,7 +11,6 @@ import {
   ArrowLeft, 
   Menu, 
   X, 
-  Sparkles, 
   BookOpen, 
   HeartHandshake, 
   GraduationCap
@@ -31,7 +31,7 @@ const SquiggleUnderline = () => (
 
 export default function ProfilPengajarPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const pdfUrl = "/profil-pengajar.pdf";
+  const pdfUrl = "/profil-pengajar-v2.pdf";
   const pdfDownloadName = "Profil-Pengajar-Chal-Quranic.pdf";
 
   const navLinks = [
@@ -47,8 +47,15 @@ export default function ProfilPengajarPage() {
       {/* Navigation */}
       <nav className="fixed top-0 w-full z-50 bg-background/95 backdrop-blur-md shadow-sm py-4 border-b border-slate-100">
         <div className="container mx-auto px-6 lg:px-12 flex items-center justify-between">
-          <Link href="/" className="font-extrabold text-xl lg:text-2xl tracking-tight text-foreground flex items-center gap-2">
-            Chal Quranic.
+          <Link href="/" className="flex items-center shrink-0" aria-label="Chal Quranic - Beranda">
+            <Image
+              src="/logo.jpeg"
+              alt="Logo Chal Quranic"
+              width={140}
+              height={56}
+              className="h-12 w-auto object-contain"
+              priority
+            />
           </Link>
           
           {/* Desktop Nav */}
@@ -303,9 +310,14 @@ export default function ProfilPengajarPage() {
         <div className="container mx-auto px-6 lg:px-12">
           <div className="grid md:grid-cols-3 gap-8 items-start">
             <div>
-              <Link href="/" className="font-extrabold text-2xl tracking-tight text-foreground flex items-center gap-2 mb-3">
-                <Sparkles className="w-5 h-5 text-accent" />
-                Chal Quranic
+              <Link href="/" className="inline-flex items-center mb-3" aria-label="Chal Quranic - Beranda">
+                <Image
+                  src="/logo.jpeg"
+                  alt="Logo Chal Quranic"
+                  width={120}
+                  height={48}
+                  className="h-10 w-auto object-contain"
+                />
               </Link>
               <p className="text-sm text-muted-foreground">
                 Mendampingi langkah kecil menuju generasi Qur&apos;ani dengan metode yang hangat dan personal.
