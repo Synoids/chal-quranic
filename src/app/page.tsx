@@ -3,8 +3,157 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { Clock, MapPin, Globe, CheckCircle2, Quote, Menu, X } from "lucide-react";
+import { Clock, MapPin, Globe, CheckCircle2, Quote, Menu, X, BookOpen, Sparkles, Calculator, Languages, Download, ExternalLink, Info, CalendarCheck, ShieldCheck } from "lucide-react";
 import { WhatsAppLink } from "@/components/WhatsAppLink";
+
+type DurationOption = 1 | 2 | 3;
+
+const LEARNING_PACKAGES = [
+  {
+    id: 1,
+    number: "01",
+    category: "SINGLE",
+    name: "Tahsin Al-Qur'an",
+    durationPerSession: "Minimal 1 jam / pertemuan",
+    prices: { 1: "Rp300.000", 2: "Rp580.000", 3: "Rp840.000" },
+    materials: [
+      "Tahsin atau perbaikan bacaan Al-Qur'an.",
+      "Pengenalan dan penerapan ilmu Tajwid.",
+      "Latihan membaca dan koreksi bacaan."
+    ],
+    note: "Tahsin sudah mencakup Tajwid. Paket ini tidak mewajibkan hafalan."
+  },
+  {
+    id: 2,
+    number: "02",
+    category: "SINGLE",
+    name: "Tahfiz Al-Qur'an",
+    durationPerSession: "Minimal 1 jam / pertemuan",
+    prices: { 1: "Rp340.000", 2: "Rp660.000", 3: "Rp960.000" },
+    materials: [
+      "Tahsin dan Tajwid sebagai dasar.",
+      "Pendampingan hafalan ayat atau surah.",
+      "Murojaah atau pengulangan hafalan.",
+      "Penyimakan hafalan secara intensif oleh guru."
+    ],
+    note: "Setiap program Tahfiz wajib mencakup Tahsin dan Tajwid sebagai dasar. Guru memberikan perhatian lebih untuk menyimak hafalan sampai anak benar-benar hafal."
+  },
+  {
+    id: 3,
+    number: "03",
+    category: "SINGLE",
+    name: "Calistung",
+    durationPerSession: "Minimal 1 jam / pertemuan",
+    prices: { 1: "Rp300.000", 2: "Rp580.000", 3: "Rp840.000" },
+    materials: [
+      "Belajar membaca.",
+      "Belajar menulis.",
+      "Berhitung dasar.",
+      "Latihan sesuai kemampuan dan perkembangan anak."
+    ],
+    note: null
+  },
+  {
+    id: 4,
+    number: "04",
+    category: "SINGLE",
+    name: "Bahasa Arab Dasar",
+    durationPerSession: "Minimal 1 jam / pertemuan",
+    prices: { 1: "Rp300.000", 2: "Rp580.000", 3: "Rp840.000" },
+    materials: [
+      "Pengenalan kosakata Bahasa Arab sehari-hari.",
+      "Pengucapan dan percakapan sederhana.",
+      "Membaca kata atau kalimat sederhana.",
+      "Latihan penggunaan kosakata dalam kehidupan sehari-hari."
+    ],
+    note: null
+  },
+  {
+    id: 5,
+    number: "05",
+    category: "COMBO",
+    name: "Quranic Plus",
+    durationPerSession: "Minimal 1 jam / pertemuan",
+    prices: { 1: "Rp350.000", 2: "Rp680.000", 3: "Rp990.000" },
+    materials: [
+      "Tahsin dan Tajwid.",
+      "Kosakata Bahasa Arab.",
+      "Percakapan sederhana.",
+      "Latihan membaca dan penerapan materi."
+    ],
+    note: "Tidak mewajibkan hafalan.",
+    distribution: [
+      "Pertemuan 1: Tahsin dan Tajwid.",
+      "Pertemuan 2: Kosakata atau percakapan Bahasa Arab.",
+      "Pertemuan 3: Tahsin dan latihan bacaan.",
+      "Pertemuan 4: Membaca Bahasa Arab atau evaluasi pembelajaran."
+    ]
+  },
+  {
+    id: 6,
+    number: "06",
+    category: "COMBO",
+    name: "Quranic Tahfiz Plus",
+    durationPerSession: "Minimal 1 jam / pertemuan",
+    prices: { 1: "Rp390.000", 2: "Rp760.000", 3: "Rp1.110.000" },
+    materials: [
+      "Tahsin dan Tajwid.",
+      "Tahfiz atau pendampingan hafalan.",
+      "Murojaah.",
+      "Kosakata dan percakapan Bahasa Arab."
+    ],
+    note: null,
+    distribution: [
+      "Pertemuan 1: Tahsin, Tajwid, dan hafalan.",
+      "Pertemuan 2: Bahasa Arab.",
+      "Pertemuan 3: Tahfiz dan Murojaah.",
+      "Pertemuan 4: Bahasa Arab dan evaluasi pembelajaran."
+    ]
+  },
+  {
+    id: 7,
+    number: "07",
+    category: "COMBO",
+    name: "Calistung Quranic",
+    durationPerSession: "Minimal 1 jam / pertemuan",
+    prices: { 1: "Rp350.000", 2: "Rp680.000", 3: "Rp990.000" },
+    materials: [
+      "Membaca, menulis, dan berhitung dasar.",
+      "Tahsin dan Tajwid.",
+      "Latihan membaca Al-Qur'an.",
+      "Penguatan materi sesuai kemampuan anak."
+    ],
+    note: null,
+    distribution: [
+      "Pertemuan 1: Membaca dan menulis.",
+      "Pertemuan 2: Tahsin dan Tajwid.",
+      "Pertemuan 3: Berhitung atau membaca.",
+      "Pertemuan 4: Tahsin dan evaluasi pembelajaran."
+    ]
+  },
+  {
+    id: 8,
+    number: "08",
+    category: "COMBO",
+    name: "Complete Learning",
+    durationPerSession: "Khusus: 1 jam 30 menit / pertemuan",
+    isSpecialDuration: true,
+    prices: { 1: "Rp450.000", 2: "Rp880.000", 3: "Rp1.290.000" },
+    materials: [
+      "Tahsin dan Tajwid.",
+      "Tahfiz dan Murojaah.",
+      "Calistung.",
+      "Bahasa Arab Dasar."
+    ],
+    note: "Paket dengan cakupan materi paling lengkap. Durasi khusus: 1 jam 30 menit per pertemuan.",
+    distribution: [
+      "Pertemuan 1: Tahsin, Tajwid, dan Tahfiz.",
+      "Pertemuan 2: Calistung.",
+      "Pertemuan 3: Tahfiz dan Murojaah.",
+      "Pertemuan 4: Bahasa Arab dan evaluasi pembelajaran."
+    ]
+  }
+];
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
@@ -35,6 +184,8 @@ export default function Home() {
   const [activeSection, setActiveSection] = useState("");
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [selectedDuration, setSelectedDuration] = useState<DurationOption>(1);
+  const [packageFilter, setPackageFilter] = useState<"ALL" | "SINGLE" | "COMBO">("ALL");
 
   useEffect(() => {
     const handleScroll = () => {
@@ -60,8 +211,8 @@ export default function Home() {
   }, []);
 
   const navLinks = [
-    { id: 'program', label: 'Cara Belajar', href: '#program' },
-    { id: 'biaya', label: 'Biaya', href: '#biaya' },
+    { id: 'program', label: 'Program Belajar', href: '#program' },
+    { id: 'biaya', label: 'Paket & Biaya', href: '#biaya' },
     { id: 'profil-pengajar', label: 'Profil Pengajar', href: '/profil-pengajar' },
     { id: 'galeri', label: 'Galeri', href: '#galeri' },
     { id: 'testimoni', label: 'Testimoni', href: '#testimoni' }
@@ -336,11 +487,137 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ONLINE & OFFLINE EXPERIENCES */}
+        {/* ONLINE & OFFLINE EXPERIENCES + 4 BIDANG PEMBELAJARAN */}
         <section id="program" className="py-24 lg:py-32 bg-slate-50 relative">
           <div className="absolute top-0 right-0 w-full h-full bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-5" />
           
           <div className="container mx-auto px-6 lg:px-12 relative z-10">
+            {/* 4 Bidang Pembelajaran & Keunggulan Pendampingan (Dari Katalog Bagian 1 & 3) */}
+            <motion.div
+              className="mb-24 lg:mb-32"
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, margin: "-100px" }}
+              variants={stagger}
+            >
+              <div className="text-center max-w-3xl mx-auto mb-14">
+                <motion.span variants={fadeUp} className="inline-block px-4 py-1.5 rounded-full bg-secondary/15 text-secondary font-extrabold text-xs uppercase tracking-widest mb-4">
+                  Mengenal Program Chal Quranic
+                </motion.span>
+                <motion.h2 variants={fadeUp} className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-foreground leading-tight mb-4">
+                  Empat Bidang Pembelajaran yang Ramah & Terarah
+                </motion.h2>
+                <motion.p variants={fadeUp} className="text-lg text-muted-foreground font-medium leading-relaxed">
+                  Menemani proses belajar Al-Qur&apos;an, Calistung, dan Bahasa Arab Dasar dengan metode yang hangat, bertahap, serta menyesuaikan kemampuan masing-masing anak.
+                </motion.p>
+              </div>
+
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+                {[
+                  {
+                    icon: BookOpen,
+                    color: "bg-teal-100 text-teal-700",
+                    title: "Tahsin & Tajwid",
+                    desc: "Perbaikan bacaan Al-Qur'an, pengenalan makharijul huruf, dan penerapan ilmu Tajwid secara bertahap."
+                  },
+                  {
+                    icon: Sparkles,
+                    color: "bg-amber-100 text-amber-700",
+                    title: "Tahfiz Al-Qur'an",
+                    desc: "Pendampingan hafalan ayat/surah, murojaah rutin, dan penyimakan intensif oleh guru."
+                  },
+                  {
+                    icon: Calculator,
+                    color: "bg-rose-100 text-primary",
+                    title: "Calistung",
+                    desc: "Membaca, menulis, dan berhitung dasar dengan latihan yang menyesuaikan ritme perkembangan anak."
+                  },
+                  {
+                    icon: Languages,
+                    color: "bg-blue-100 text-blue-700",
+                    title: "Bahasa Arab Dasar",
+                    desc: "Pengenalan kosakata sehari-hari, pengucapan, membaca kalimat, dan percakapan sederhana."
+                  }
+                ].map((field, idx) => {
+                  const IconComp = field.icon;
+                  return (
+                    <motion.div
+                      key={idx}
+                      variants={fadeUp}
+                      className="bg-white rounded-[2rem] p-6 lg:p-7 border border-slate-100 shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
+                    >
+                      <div>
+                        <div className={`w-14 h-14 rounded-2xl ${field.color} flex items-center justify-center mb-5`}>
+                          <IconComp className="w-7 h-7" />
+                        </div>
+                        <h3 className="text-xl font-extrabold text-foreground mb-2">{field.title}</h3>
+                        <p className="text-sm text-muted-foreground font-medium leading-relaxed">{field.desc}</p>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+
+              {/* Nilai Tambah Pendampingan & Guru Sesuai Keahlian */}
+              <motion.div
+                variants={fadeUp}
+                className="grid lg:grid-cols-12 gap-6 items-stretch"
+              >
+                <div className="lg:col-span-7 bg-[#0F6E84] text-white rounded-[2.5rem] p-7 sm:p-9 shadow-lg relative overflow-hidden flex flex-col justify-between">
+                  <div className="relative z-10">
+                    <span className="inline-block px-3 py-1 rounded-full bg-white/15 text-white text-xs font-extrabold uppercase tracking-wider mb-3">
+                      Nilai Tambah Pendampingan (Khususnya Tahfiz)
+                    </span>
+                    <h3 className="text-2xl sm:text-3xl font-extrabold leading-snug mb-4">
+                      Bukan sekadar lebih banyak materi, tetapi pendampingan yang lebih intensif.
+                    </h3>
+                    <ul className="space-y-2.5 text-sm sm:text-base text-white/90 font-medium">
+                      <li className="flex items-start gap-2.5">
+                        <CheckCircle2 className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" />
+                        <span>Guru lebih fokus menyimak dan mendampingi anak ketika mengalami kesulitan menghafal.</span>
+                      </li>
+                      <li className="flex items-start gap-2.5">
+                        <CheckCircle2 className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" />
+                        <span>Memberikan kesempatan mengulang hafalan (murojaah) sesuai ritme masing-masing anak.</span>
+                      </li>
+                      <li className="flex items-start gap-2.5">
+                        <CheckCircle2 className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" />
+                        <span>Targetnya membantu anak benar-benar hafal dan semakin mudah memahami materi.</span>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-5 bg-white rounded-[2.5rem] p-7 sm:p-9 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                  <div>
+                    <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold uppercase tracking-wider mb-3">
+                      Guru Sesuai Bidang Keahlian
+                    </span>
+                    <h3 className="text-xl sm:text-2xl font-extrabold text-foreground mb-3">
+                      Ditangani Pengajar yang Tepat
+                    </h3>
+                    <p className="text-sm text-muted-foreground font-medium leading-relaxed mb-5">
+                      Chal Quranic memungkinkan penugasan guru berdasarkan bidang keahlian, sehingga tidak semua materi harus diajarkan oleh satu guru yang sama:
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2.5">
+                    <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+                      <span className="font-extrabold text-sm text-foreground">Guru Al-Qur&apos;an</span>
+                      <span className="text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg">Tahsin & Tahfiz</span>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+                      <span className="font-extrabold text-sm text-foreground">Guru Calistung</span>
+                      <span className="text-xs font-bold text-primary bg-rose-50 px-2.5 py-1 rounded-lg">Baca, Tulis, Hitung</span>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+                      <span className="font-extrabold text-sm text-foreground">Guru Bahasa Arab</span>
+                      <span className="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg">Bahasa Arab Dasar</span>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            </motion.div>
+
             {/* Online Experience (Highlighted for wide reach) */}
             <motion.div 
               className="mb-24 lg:mb-40"
@@ -598,120 +875,523 @@ export default function Home() {
           </div>
         </section>
 
-        {/* PRICING & PAYMENT */}
-        <section id="biaya" className="py-16 lg:py-20 bg-slate-50">
-          <div className="container mx-auto px-6 lg:px-12">
-            <div className="grid lg:grid-cols-12 gap-12 lg:gap-16">
-              <div className="lg:col-span-5">
-                <motion.h2 
-                  className="text-3xl lg:text-4xl font-extrabold text-foreground leading-tight mb-6"
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                >
-                  Belajar privat, tanpa harus terikat paket.
-                </motion.h2>
-                <motion.p 
-                  className="text-lg text-muted-foreground font-medium leading-relaxed mb-6"
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: 0.1 }}
-                >
-                  Kami tahu setiap anak punya kebutuhan berbeda. Frekuensi belajar dan jadwal bisa disesuaikan sepenuhnya dengan waktu luang keluarga.
-                </motion.p>
-                <motion.div 
-                  className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm"
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: 0.2 }}
-                >
-                  <h4 className="font-extrabold text-base mb-3 text-foreground">Sistem Pembayaran</h4>
-                  <ul className="space-y-3 text-sm">
-                    <li className="flex gap-3">
-                      <div className="w-2 h-2 rounded-full bg-blue-500 mt-2 shrink-0" />
-                      <div>
-                        <strong className="block text-foreground">Online</strong>
-                        <span className="text-muted-foreground">Pembayaran di awal kelas. Link Zoom & materi akan diberikan setelah bukti transfer dikonfirmasi.</span>
-                      </div>
-                    </li>
-                    <li className="flex gap-3">
-                      <div className="w-2 h-2 rounded-full bg-primary mt-2 shrink-0" />
-                      <div>
-                        <strong className="block text-foreground">Offline (Palembang)</strong>
-                        <span className="text-muted-foreground">Pembayaran bisa dilakukan dengan santai setelah sesi pertemuan selesai.</span>
-                      </div>
-                    </li>
-                  </ul>
-                </motion.div>
+        {/* PRICING & LEARNING PACKAGES CATALOG */}
+        <section id="biaya" className="py-20 lg:py-28 bg-slate-50 border-y border-slate-100">
+          <div className="container mx-auto px-6 lg:px-12 max-w-6xl">
+            {/* Section Header + PDF Download Buttons */}
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-14">
+              <div className="max-w-2xl">
+                <span className="inline-block px-4 py-1.5 rounded-full bg-primary/10 text-primary font-extrabold text-xs uppercase tracking-widest mb-4">
+                  Katalog untuk Orang Tua
+                </span>
+                <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-foreground leading-tight mb-4">
+                  Pilihan Belajar & Paket Harga
+                </h2>
+                <p className="text-base sm:text-lg text-muted-foreground font-medium leading-relaxed">
+                  Ayah dan Bunda bebas memilih <strong>Pembelajaran Reguler</strong> per pertemuan atau <strong>Paket Belajar</strong> (opsional) jika membutuhkan program kombinasi yang lebih terarah dan pendampingan intensif.
+                </p>
               </div>
 
-              <div className="lg:col-span-7">
-                <motion.div 
-                  className="space-y-3"
-                  initial="hidden"
-                  whileInView="visible"
-                  viewport={{ once: true }}
-                  variants={stagger}
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <a
+                  href="/katalog-paket-belajar.pdf"
+                  download="Katalog_Lengkap_Paket_Belajar_Chal_Quranic.pdf"
+                  className="inline-flex items-center gap-2 px-5 py-3 bg-primary text-white rounded-full font-extrabold text-xs sm:text-sm hover:bg-rose-600 transition-all shadow-md shadow-primary/20"
                 >
-                  {/* Online */}
-                  <motion.div variants={fadeUp} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 lg:px-6 lg:py-5 bg-white rounded-3xl border border-slate-100 hover:border-blue-200 transition-colors shadow-sm">
-                    <div>
-                      <div className="text-xs font-extrabold text-blue-600 uppercase tracking-widest mb-1">Online</div>
-                      <h3 className="text-xl font-extrabold text-foreground">Semua Area</h3>
-                      <p className="text-sm text-muted-foreground mt-0.5 font-medium">1 jam • Interaktif via Zoom</p>
-                    </div>
-                    <div className="mt-2 sm:mt-0 sm:text-right">
-                      <div className="text-2xl font-extrabold text-foreground">Rp50.000</div>
-                      <div className="text-sm text-muted-foreground font-medium">/ pertemuan</div>
-                    </div>
-                  </motion.div>
+                  <Download className="w-4 h-4" />
+                  <span>Unduh Katalog PDF</span>
+                </a>
+                <a
+                  href="/katalog-paket-belajar.pdf"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-5 py-3 bg-white text-foreground border border-slate-200 rounded-full font-extrabold text-xs sm:text-sm hover:border-primary hover:text-primary transition-all shadow-xs"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                  <span>Lihat Versi PDF</span>
+                </a>
+              </div>
+            </div>
 
-                  {/* Offline 1 */}
-                  <motion.div variants={fadeUp} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 lg:px-6 lg:py-5 bg-white rounded-3xl border border-slate-100 hover:border-primary/30 transition-colors shadow-sm relative overflow-hidden">
-                    <div className="absolute top-0 right-0 w-2 h-full bg-primary/20" />
-                    <div>
-                      <div className="text-xs font-extrabold text-primary uppercase tracking-widest mb-1">Offline • Palembang</div>
-                      <h3 className="text-xl font-extrabold text-foreground">1 Anak</h3>
-                      <p className="text-sm text-muted-foreground mt-0.5 font-medium">1 jam • Guru datang ke rumah</p>
+            {/* Dua Pilihan Belajar: Reguler vs Paket */}
+            <div className="grid md:grid-cols-2 gap-6 lg:gap-8 mb-14">
+              {/* Pilihan 1: Pembelajaran Reguler */}
+              <div className="bg-white rounded-[2.5rem] border border-slate-200 overflow-hidden shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="bg-[#0F7690] px-7 py-4 text-white text-xs font-extrabold uppercase tracking-widest">
+                    Pilihan 1 • Fleksibel Kapan Pun
+                  </div>
+                  <div className="p-7 sm:p-9">
+                    <h3 className="text-2xl font-extrabold text-foreground mb-2">Pembelajaran Reguler</h3>
+                    <div className="flex items-baseline gap-2 mb-6">
+                      <span className="text-4xl sm:text-5xl font-extrabold text-[#0F7690]">Rp80.000</span>
+                      <span className="text-sm font-bold text-muted-foreground">/ pertemuan</span>
                     </div>
-                    <div className="mt-2 sm:mt-0 sm:text-right">
-                      <div className="text-2xl font-extrabold text-foreground">Rp80.000</div>
-                      <div className="text-sm text-muted-foreground font-medium">/ pertemuan</div>
-                    </div>
-                  </motion.div>
+                    <ul className="space-y-3 text-sm sm:text-base font-medium text-slate-700">
+                      <li className="flex items-start gap-3">
+                        <CheckCircle2 className="w-5 h-5 text-[#0F7690] shrink-0 mt-0.5" />
+                        <span>Durasi <strong>1 jam</strong> per pertemuan.</span>
+                      </li>
+                      <li className="flex items-start gap-3">
+                        <CheckCircle2 className="w-5 h-5 text-[#0F7690] shrink-0 mt-0.5" />
+                        <span>Berisi materi pengajaran seperti biasa sesuai kebutuhan anak.</span>
+                      </li>
+                      <li className="flex items-start gap-3">
+                        <CheckCircle2 className="w-5 h-5 text-[#0F7690] shrink-0 mt-0.5" />
+                        <span>Tetap tersedia kapan pun orang tua memilihnya tanpa terikat paket bulanan.</span>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+                <div className="px-7 pb-7 sm:px-9 sm:pb-9 pt-2">
+                  <Link
+                    href="/daftar"
+                    className="inline-flex w-full items-center justify-center py-3.5 px-6 rounded-2xl bg-slate-100 hover:bg-[#0F7690] text-slate-800 hover:text-white font-extrabold text-sm transition-colors"
+                  >
+                    Daftar Pembelajaran Reguler
+                  </Link>
+                </div>
+              </div>
 
-                  {/* Offline 2 */}
-                  <motion.div variants={fadeUp} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 lg:px-6 lg:py-5 bg-white rounded-3xl border border-slate-100 hover:border-primary/30 transition-colors shadow-sm">
-                    <div>
-                      <div className="text-xs font-extrabold text-primary uppercase tracking-widest mb-1">Offline • Palembang</div>
-                      <h3 className="text-xl font-extrabold text-foreground">2 Anak</h3>
-                      <p className="text-sm text-muted-foreground mt-0.5 font-medium">1.5 jam • Guru datang ke rumah</p>
+              {/* Pilihan 2: Paket Belajar (Opsional) */}
+              <div className="bg-[#FDF3E7] rounded-[2.5rem] border border-amber-200/80 overflow-hidden shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="bg-primary px-7 py-4 text-white text-xs font-extrabold uppercase tracking-widest">
+                    Pilihan 2 • Opsional & Lebih Terarah
+                  </div>
+                  <div className="p-7 sm:p-9">
+                    <h3 className="text-2xl font-extrabold text-foreground mb-2">Paket Belajar</h3>
+                    <div className="flex items-baseline gap-2 mb-6">
+                      <span className="text-4xl sm:text-5xl font-extrabold text-primary">8 Paket</span>
+                      <span className="text-sm font-bold text-slate-600">pilih sesuai kebutuhan anak</span>
                     </div>
-                    <div className="mt-2 sm:mt-0 sm:text-right">
-                      <div className="text-2xl font-extrabold text-foreground">Rp150.000</div>
-                      <div className="text-sm text-muted-foreground font-medium">/ pertemuan</div>
-                    </div>
-                  </motion.div>
+                    <ul className="space-y-3 text-sm sm:text-base font-medium text-slate-800">
+                      <li className="flex items-start gap-3">
+                        <CheckCircle2 className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                        <span>Program pembelajaran lebih terarah (pilihan masa 1, 2, atau 3 bulan).</span>
+                      </li>
+                      <li className="flex items-start gap-3">
+                        <CheckCircle2 className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                        <span>Tersedia <strong>paket fokus 1 bidang</strong> maupun <strong>kombinasi beberapa bidang</strong>.</span>
+                      </li>
+                      <li className="flex items-start gap-3">
+                        <CheckCircle2 className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                        <span>Pendampingan guru lebih intensif dengan waktu tambahan sesuai kemampuan anak.</span>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+                <div className="px-7 pb-7 sm:px-9 sm:pb-9 pt-2">
+                  <a
+                    href="#daftar-paket"
+                    className="inline-flex w-full items-center justify-center py-3.5 px-6 rounded-2xl bg-primary hover:bg-rose-600 text-white font-extrabold text-sm transition-colors shadow-sm"
+                  >
+                    Lihat 8 Pilihan Paket di Bawah &darr;
+                  </a>
+                </div>
+              </div>
+            </div>
 
-                  {/* Offline 3+ */}
-                  <motion.div variants={fadeUp} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 lg:px-6 lg:py-5 bg-transparent rounded-3xl border-2 border-dashed border-slate-200">
+            {/* Ringkasan Informasi Umum Paket (4 Kotak Metrik) */}
+            <div className="bg-white rounded-[2.5rem] p-6 sm:p-8 lg:p-10 border border-slate-200/80 shadow-xs mb-16">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                <div>
+                  <h3 className="text-xl sm:text-2xl font-extrabold text-foreground">Informasi Umum Paket Belajar</h3>
+                  <p className="text-sm text-muted-foreground font-medium mt-1">
+                    Gambaran singkat frekuensi, jumlah pertemuan, dan durasi belajar pada paket Chal Quranic.
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0F7690] bg-teal-50 border border-teal-200 px-3.5 py-1.5 rounded-full self-start md:self-auto">
+                  <CalendarCheck className="w-4 h-4" /> Online maupun Offline
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <div className="bg-[#0F7690] text-white rounded-2xl p-5 text-center">
+                  <div className="text-3xl sm:text-4xl font-extrabold mb-1">1&times;</div>
+                  <div className="text-xs sm:text-sm font-medium text-white/90">pertemuan per minggu</div>
+                </div>
+                <div className="bg-primary text-white rounded-2xl p-5 text-center">
+                  <div className="text-3xl sm:text-4xl font-extrabold mb-1">4</div>
+                  <div className="text-xs sm:text-sm font-medium text-white/90">pertemuan per bulan</div>
+                </div>
+                <div className="bg-[#0F7690] text-white rounded-2xl p-5 text-center">
+                  <div className="text-2xl sm:text-3xl font-extrabold mb-1">Min. 1 Jam</div>
+                  <div className="text-xs sm:text-sm font-medium text-white/90">durasi per pertemuan*</div>
+                </div>
+                <div className="bg-primary text-white rounded-2xl p-5 text-center">
+                  <div className="text-3xl sm:text-4xl font-extrabold mb-1">1–3</div>
+                  <div className="text-xs sm:text-sm font-medium text-white/90">bulan pilihan masa paket</div>
+                </div>
+              </div>
+
+              <div className="grid sm:grid-cols-3 gap-3 mb-4">
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 text-center">
+                  <p className="text-xs font-bold text-slate-500">Paket 1 Bulan</p>
+                  <p className="text-base font-extrabold text-foreground mt-0.5">4 Pertemuan</p>
+                </div>
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 text-center">
+                  <p className="text-xs font-bold text-slate-500">Paket 2 Bulan</p>
+                  <p className="text-base font-extrabold text-foreground mt-0.5">8 Pertemuan</p>
+                </div>
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 text-center">
+                  <p className="text-xs font-bold text-slate-500">Paket 3 Bulan</p>
+                  <p className="text-base font-extrabold text-foreground mt-0.5">12 Pertemuan</p>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground font-medium italic">
+                * Khusus paket <strong>Complete Learning</strong>, durasi setiap pertemuan adalah <strong>1 jam 30 menit</strong>.
+              </p>
+            </div>
+
+            {/* Interactive 8 Learning Packages Grid */}
+            <div id="daftar-paket" className="scroll-mt-28 mb-16">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-8">
+                <div>
+                  <h3 className="text-2xl sm:text-3xl font-extrabold text-foreground">
+                    Detail 8 Paket Belajar Chal Quranic
+                  </h3>
+                  <p className="text-sm sm:text-base text-muted-foreground font-medium mt-1">
+                    Klik masa paket (1, 2, atau 3 bulan) untuk melihat harga yang sesuai. Makin lama masa paket, biaya per bulan makin hemat.
+                  </p>
+                </div>
+
+                {/* Duration Selector Toggle */}
+                <div className="inline-flex p-1.5 bg-white rounded-2xl border border-slate-200 shadow-xs self-start">
+                  {([
+                    { months: 1 as DurationOption, label: "1 Bulan", sub: "4 Pertemuan" },
+                    { months: 2 as DurationOption, label: "2 Bulan", sub: "8 Pertemuan" },
+                    { months: 3 as DurationOption, label: "3 Bulan", sub: "12 Pertemuan" }
+                  ]).map(opt => (
+                    <button
+                      key={opt.months}
+                      type="button"
+                      onClick={() => setSelectedDuration(opt.months)}
+                      className={`px-4 py-2 rounded-xl text-left transition-all ${
+                        selectedDuration === opt.months
+                          ? "bg-primary text-white shadow-sm"
+                          : "text-slate-600 hover:text-foreground hover:bg-slate-50"
+                      }`}
+                    >
+                      <div className="text-xs sm:text-sm font-extrabold leading-tight">{opt.label}</div>
+                      <div className={`text-[10px] font-bold ${selectedDuration === opt.months ? "text-white/85" : "text-slate-400"}`}>
+                        {opt.sub}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Category Filter Pills */}
+              <div className="flex flex-wrap items-center gap-2 mb-8">
+                <button
+                  type="button"
+                  onClick={() => setPackageFilter("ALL")}
+                  className={`px-4 py-2 rounded-full text-xs font-extrabold transition-colors ${
+                    packageFilter === "ALL"
+                      ? "bg-slate-800 text-white"
+                      : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  Semua Paket (8)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPackageFilter("SINGLE")}
+                  className={`px-4 py-2 rounded-full text-xs font-extrabold transition-colors ${
+                    packageFilter === "SINGLE"
+                      ? "bg-[#0F7690] text-white"
+                      : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  Paket Fokus 1 Bidang (Paket 1–4)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPackageFilter("COMBO")}
+                  className={`px-4 py-2 rounded-full text-xs font-extrabold transition-colors ${
+                    packageFilter === "COMBO"
+                      ? "bg-primary text-white"
+                      : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  Paket Kombinasi Terpadu (Paket 5–8)
+                </button>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-6">
+                {LEARNING_PACKAGES.filter(pkg => packageFilter === "ALL" || pkg.category === packageFilter).map(pkg => (
+                  <div
+                    key={pkg.id}
+                    className={`bg-white rounded-[2rem] p-6 sm:p-8 border transition-all flex flex-col justify-between ${
+                      pkg.isSpecialDuration
+                        ? "border-primary/40 ring-2 ring-primary/10 shadow-md"
+                        : "border-slate-200/80 shadow-xs hover:shadow-md"
+                    }`}
+                  >
                     <div>
-                      <div className="text-xs font-extrabold text-slate-500 uppercase tracking-widest mb-1">Offline • Palembang</div>
-                      <h3 className="text-xl font-extrabold text-foreground">3 Anak atau Lebih</h3>
-                      <p className="text-sm text-muted-foreground mt-0.5 font-medium">Harga & durasi menyesuaikan kesepakatan</p>
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div className="flex items-center gap-3">
+                          <span className={`w-10 h-10 rounded-full flex items-center justify-center font-extrabold text-sm text-white ${
+                            pkg.isSpecialDuration ? "bg-primary" : "bg-[#0F7690]"
+                          }`}>
+                            {pkg.id}
+                          </span>
+                          <div>
+                            <h4 className="text-xl font-extrabold text-foreground">{pkg.name}</h4>
+                            <p className={`text-xs font-bold ${pkg.isSpecialDuration ? "text-primary" : "text-slate-500"}`}>
+                              {pkg.durationPerSession}
+                            </p>
+                          </div>
+                        </div>
+
+                        {pkg.isSpecialDuration ? (
+                          <span className="px-3 py-1 rounded-full bg-primary text-white text-[11px] font-extrabold">
+                            Paling Lengkap • 1 Jam 30 Menit
+                          </span>
+                        ) : pkg.category === "COMBO" ? (
+                          <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold">
+                            Paket Kombinasi
+                          </span>
+                        ) : (
+                          <span className="px-3 py-1 rounded-full bg-teal-50 text-[#0F7690] text-[11px] font-extrabold">
+                            Fokus 1 Bidang
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Price Highlight Box */}
+                      <div className={`rounded-2xl p-4 mb-5 flex items-center justify-between ${
+                        pkg.isSpecialDuration ? "bg-[#FDF3E7] border border-amber-200/70" : "bg-teal-50/60 border border-teal-100"
+                      }`}>
+                        <div>
+                          <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                            Harga Paket {selectedDuration} Bulan ({selectedDuration * 4} Pertemuan)
+                          </p>
+                          <p className="text-2xl sm:text-3xl font-extrabold text-foreground mt-0.5">
+                            {pkg.prices[selectedDuration]}
+                          </p>
+                        </div>
+                        <div className="text-right text-xs text-slate-600 font-bold space-y-0.5">
+                          <div className={selectedDuration === 1 ? "text-foreground font-extrabold" : ""}>1 bln: {pkg.prices[1]}</div>
+                          <div className={selectedDuration === 2 ? "text-foreground font-extrabold" : ""}>2 bln: {pkg.prices[2]}</div>
+                          <div className={selectedDuration === 3 ? "text-foreground font-extrabold" : ""}>3 bln: {pkg.prices[3]}</div>
+                        </div>
+                      </div>
+
+                      {/* Materials */}
+                      <div className="mb-4">
+                        <p className="text-xs font-extrabold text-[#0F7690] uppercase tracking-wider mb-2">Cakupan Materi</p>
+                        <ul className="space-y-1.5 text-sm font-medium text-slate-700">
+                          {pkg.materials.map((mat, i) => (
+                            <li key={i} className="flex items-start gap-2">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#0F7690] mt-2 shrink-0" />
+                              <span>{mat}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      {/* Distribution for Combo Packages (Bagian 5 Katalog) */}
+                      {pkg.distribution && (
+                        <div className="mb-4 p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                          <p className="text-xs font-extrabold text-slate-700 mb-2">
+                            Contoh Pembagian 4 Pertemuan / Bulan:
+                          </p>
+                          <div className="grid sm:grid-cols-2 gap-2">
+                            {pkg.distribution.map((dist, idx) => (
+                              <div key={idx} className="text-xs font-medium text-slate-600 bg-white p-2.5 rounded-xl border border-slate-100">
+                                {dist}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {pkg.note && (
+                        <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/60 text-xs font-medium text-amber-950 mb-4">
+                          <strong className="font-extrabold text-primary uppercase tracking-wider mr-1.5">Catatan:</strong>
+                          {pkg.note}
+                        </div>
+                      )}
                     </div>
-                    <div className="mt-2 sm:mt-0 sm:text-right">
-                      <div className="text-lg font-extrabold text-foreground">Contoh: Rp200.000</div>
-                      <div className="text-sm text-muted-foreground font-medium">/ pertemuan (2 jam)</div>
+
+                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+                      <Link
+                        href="/daftar"
+                        className="flex-1 py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-primary text-white text-xs sm:text-sm font-extrabold text-center transition-colors"
+                      >
+                        Pilih Paket {pkg.name}
+                      </Link>
                     </div>
-                  </motion.div>
-                  
-                  <motion.p variants={fadeUp} className="text-xs text-center text-muted-foreground font-medium mt-3">
-                    * Seluruh biaya offline sudah termasuk biaya transportasi pengajar.
-                  </motion.p>
-                </motion.div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-6 p-4 rounded-2xl bg-amber-50/80 border border-amber-200 text-xs sm:text-sm font-medium text-amber-900 flex items-start gap-3">
+                <Info className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                <div>
+                  <strong>Penting untuk Paket Kombinasi (Paket 5–8):</strong> Total pertemuan tetap <strong>4 pertemuan per bulan</strong> secara keseluruhan (bukan 4 pertemuan untuk setiap bidang). Materi dari beberapa bidang dibagi secara terarah ke dalam 4 pertemuan tersebut dan dapat disesuaikan oleh guru mengikuti kemampuan anak.
+                </div>
+              </div>
+            </div>
+
+            {/* Tabel Ringkasan Harga (Bagian 6 Katalog) */}
+            <div className="bg-white rounded-[2.5rem] border border-slate-200 overflow-hidden shadow-xs mb-16">
+              <div className="p-6 sm:p-8 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h3 className="text-xl sm:text-2xl font-extrabold text-foreground">Tabel Ringkasan Harga Paket Belajar</h3>
+                  <p className="text-sm text-muted-foreground font-medium mt-0.5">
+                    Perbandingan langsung seluruh paket untuk masa 1, 2, dan 3 bulan.
+                  </p>
+                </div>
+                <span className="text-xs font-extrabold text-[#0F7690] bg-teal-50 px-3.5 py-1.5 rounded-full self-start sm:self-auto">
+                  Reguler: Rp80.000 / pertemuan (1 jam)
+                </span>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#0F7690] text-white text-xs sm:text-sm">
+                      <th className="py-4 px-6 font-extrabold">Nama Paket</th>
+                      <th className="py-4 px-5 font-extrabold text-center">
+                        <div>1 Bulan</div>
+                        <div className="text-[11px] font-medium text-white/80">4 pertemuan</div>
+                      </th>
+                      <th className="py-4 px-5 font-extrabold text-center">
+                        <div>2 Bulan</div>
+                        <div className="text-[11px] font-medium text-white/80">8 pertemuan</div>
+                      </th>
+                      <th className="py-4 px-6 font-extrabold text-center">
+                        <div>3 Bulan</div>
+                        <div className="text-[11px] font-medium text-white/80">12 pertemuan</div>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-sm">
+                    {LEARNING_PACKAGES.map((pkg, idx) => (
+                      <tr key={pkg.id} className={idx % 2 === 1 ? "bg-[#FDF3E7]/50" : "bg-white"}>
+                        <td className="py-4 px-6">
+                          <div className="font-extrabold text-foreground">{pkg.name}</div>
+                          <div className={`text-xs font-medium ${pkg.isSpecialDuration ? "text-primary font-bold" : "text-slate-500"}`}>
+                            {pkg.durationPerSession}
+                          </div>
+                        </td>
+                        <td className="py-4 px-5 text-center font-extrabold text-slate-800">{pkg.prices[1]}</td>
+                        <td className="py-4 px-5 text-center font-extrabold text-slate-800">{pkg.prices[2]}</td>
+                        <td className="py-4 px-6 text-center font-extrabold text-primary">{pkg.prices[3]}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Perbandingan Reguler vs Paket & Ketentuan Pembelajaran (Bagian 7 & 8 Katalog) */}
+            <div className="grid lg:grid-cols-12 gap-8 items-start">
+              {/* Tabel Perbandingan Reguler & Paket */}
+              <div className="lg:col-span-6 bg-white rounded-[2.5rem] p-6 sm:p-8 border border-slate-200/80 shadow-xs">
+                <h3 className="text-xl sm:text-2xl font-extrabold text-foreground mb-2">
+                  Perbandingan Reguler & Paket
+                </h3>
+                <p className="text-sm text-muted-foreground font-medium mb-6">
+                  Keduanya bisa dipilih sesuai kebutuhan. Tidak ada pilihan yang wajib.
+                </p>
+
+                <div className="space-y-3 text-xs sm:text-sm">
+                  {[
+                    {
+                      aspect: "Sifat",
+                      reguler: "Pembelajaran seperti biasa.",
+                      paket: "Pilihan tambahan (opsional) bagi orang tua."
+                    },
+                    {
+                      aspect: "Tarif",
+                      reguler: "Rp80.000 per pertemuan.",
+                      paket: "Sesuai paket & lama belajar (1, 2, atau 3 bulan)."
+                    },
+                    {
+                      aspect: "Durasi",
+                      reguler: "1 jam per pertemuan.",
+                      paket: "Min. 1 jam / pertemuan (Complete Learning 1,5 jam)."
+                    },
+                    {
+                      aspect: "Materi",
+                      reguler: "Materi pengajaran seperti biasa.",
+                      paket: "8 pilihan paket (termasuk kombinasi bidang)."
+                    },
+                    {
+                      aspect: "Pendampingan",
+                      reguler: "Sesuai pembelajaran reguler.",
+                      paket: "Lebih intensif dengan waktu tambahan sesuai kemampuan anak."
+                    }
+                  ].map((row, idx) => (
+                    <div key={idx} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                      <div className="font-extrabold text-foreground mb-1.5">{row.aspect}</div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="bg-white p-2.5 rounded-xl border border-slate-100">
+                          <span className="block text-[10px] font-extrabold uppercase text-[#0F7690] mb-0.5">Reguler</span>
+                          <span className="text-slate-700 font-medium">{row.reguler}</span>
+                        </div>
+                        <div className="bg-[#FDF3E7]/70 p-2.5 rounded-xl border border-amber-200/60">
+                          <span className="block text-[10px] font-extrabold uppercase text-primary mb-0.5">Paket Belajar</span>
+                          <span className="text-slate-800 font-medium">{row.paket}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Ketentuan Pembelajaran (Kehadiran & Jadwal) */}
+              <div className="lg:col-span-6 bg-white rounded-[2.5rem] p-6 sm:p-8 border border-slate-200/80 shadow-xs">
+                <div className="flex items-center gap-2.5 mb-2">
+                  <ShieldCheck className="w-6 h-6 text-[#0F7690]" />
+                  <h3 className="text-xl sm:text-2xl font-extrabold text-foreground">
+                    Ketentuan Pembelajaran
+                  </h3>
+                </div>
+                <p className="text-sm text-muted-foreground font-medium mb-6">
+                  Disusun agar proses belajar berjalan nyaman bagi anak, orang tua, dan guru.
+                </p>
+
+                <div className="space-y-3 text-xs sm:text-sm">
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-start gap-3">
+                    <span className="w-6 h-6 rounded-full bg-[#0F7690] text-white font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+                    <div>
+                      <p className="font-extrabold text-foreground">Siswa Berhalangan</p>
+                      <p className="text-muted-foreground font-medium mt-0.5">
+                        Jika siswa tidak hadir atau membatalkan pertemuan karena alasan dari pihak siswa dalam minggu berjalan, pertemuan pada minggu tersebut dianggap hangus dan tidak otomatis diakumulasikan ke minggu berikutnya.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-start gap-3">
+                    <span className="w-6 h-6 rounded-full bg-primary text-white font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+                    <div>
+                      <p className="font-extrabold text-foreground">Guru Berhalangan</p>
+                      <p className="text-muted-foreground font-medium mt-0.5">
+                        Jika guru berhalangan hadir, pertemuan akan dijadwalkan ulang (reschedule) dan tidak dianggap hangus.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-start gap-3">
+                    <span className="w-6 h-6 rounded-full bg-[#0F7690] text-white font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+                    <div>
+                      <p className="font-extrabold text-foreground">Perubahan Jadwal & Masa Berlaku</p>
+                      <p className="text-muted-foreground font-medium mt-0.5">
+                        Perubahan jadwal perlu dikomunikasikan dan dikonfirmasi bersama guru. Masa berlaku paket mengikuti durasi yang dipilih (1, 2, atau 3 bulan).
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-teal-50/70 border border-teal-200/70 text-teal-950 font-medium">
+                    <strong className="font-extrabold block text-[#0F7690] mb-0.5">Biaya Transportasi Pembelajaran Offline</strong>
+                    Apabila diperlukan, biaya transportasi untuk pembelajaran tatap muka (offline) dibicarakan dan disepakati secara terpisah.
+                  </div>
+                </div>
               </div>
             </div>
           </div>

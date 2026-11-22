@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
-import { LayoutDashboard, Users, LogOut, BookOpen, Calendar, DollarSign } from "lucide-react";
+import { LayoutDashboard, Users, LogOut, BookOpen, Calendar, DollarSign, UsersRound } from "lucide-react";
 
 export default async function AdminLayout({
   children,
@@ -64,6 +64,13 @@ export default async function AdminLayout({
           >
             <Users className="w-5 h-5 shrink-0 text-emerald-500" />
             Siswa Aktif
+          </Link>
+          <Link 
+            href="/admin/groups" 
+            className="flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-600 hover:text-primary hover:bg-rose-50 transition-colors whitespace-nowrap"
+          >
+            <UsersRound className="w-5 h-5 shrink-0 text-cyan-500" />
+            Kelompok Belajar
           </Link>
           <Link 
             href="/admin/teachers" 

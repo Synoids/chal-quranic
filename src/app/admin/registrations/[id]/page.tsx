@@ -393,6 +393,19 @@ export default function RegistrationDetail() {
                       <p className="font-bold text-slate-700">{enrollment.status}</p>
                     </div>
                   </div>
+                  <div className="mt-5 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <p className="text-xs text-slate-500 font-medium">
+                      {groupRegs.length > 0
+                        ? "Catatan: Peserta yang didaftarkan bersama tidak otomatis digabung. Anda dapat mengatur Kelompok Belajar di halaman detail siswa."
+                        : "Atur penugasan guru, jadwal, atau kelompok belajar di halaman detail siswa."}
+                    </p>
+                    <Link
+                      href={`/admin/students/${enrollment.id}`}
+                      className="inline-flex items-center justify-center px-4 py-2 bg-slate-800 text-white text-xs font-bold rounded-lg hover:bg-slate-700 transition-colors shrink-0"
+                    >
+                      Buka Detail Siswa &rarr;
+                    </Link>
+                  </div>
                 </div>
               )}
             </div>

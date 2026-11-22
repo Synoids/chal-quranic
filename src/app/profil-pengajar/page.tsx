@@ -35,8 +35,8 @@ export default function ProfilPengajarPage() {
   const pdfDownloadName = "Profil-Pengajar-Chal-Quranic.pdf";
 
   const navLinks = [
-    { id: 'program', label: 'Cara Belajar', href: '/#program' },
-    { id: 'biaya', label: 'Biaya', href: '/#biaya' },
+    { id: 'program', label: 'Program Belajar', href: '/#program' },
+    { id: 'biaya', label: 'Paket & Biaya', href: '/#biaya' },
     { id: 'profil-pengajar', label: 'Profil Pengajar', href: '/profil-pengajar' },
     { id: 'galeri', label: 'Galeri', href: '/#galeri' },
     { id: 'testimoni', label: 'Testimoni', href: '/#testimoni' }

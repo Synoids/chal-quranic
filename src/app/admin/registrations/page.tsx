@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import { format } from "date-fns";
 import { id as localeId } from "date-fns/locale";
-import { Search, Filter, Eye, Users } from "lucide-react";
+import { Search, Filter, Eye, Users, Trash2 } from "lucide-react";
 
 type Registration = {
   id: string;
@@ -90,6 +90,28 @@ export default function RegistrationsPage() {
     
     return true;
   });
+
+  const handleDeleteRegistration = async (reg: Registration) => {
+    if (!window.confirm(`Hapus data pendaftaran "${reg.learner_name}"?`)) return;
+    try {
+      // Unlink enrollment if exists so FK doesn't block deletion
+      await supabase
+        .from("enrollments")
+        .update({ registration_id: null })
+        .eq("registration_id", reg.id);
+
+      const { error } = await supabase
+        .from("registrations")
+        .delete()
+        .eq("id", reg.id);
+
+      if (error) throw error;
+      setRegistrations(prev => prev.filter(r => r.id !== reg.id));
+    } catch (err: unknown) {
+      console.error(err);
+      alert("Gagal menghapus pendaftaran: " + ((err as Error)?.message || "Pastikan RLS DELETE sudah diaktifkan."));
+    }
+  };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -214,13 +236,22 @@ export default function RegistrationsPage() {
                       )}
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <Link 
-                        href={`/admin/registrations/${reg.id}`}
-                        className="inline-flex items-center justify-center p-2 text-slate-400 hover:text-primary hover:bg-rose-50 rounded-lg transition-colors"
-                        title="Lihat Detail"
-                      >
-                        <Eye className="w-5 h-5" />
-                      </Link>
+                      <div className="inline-flex items-center justify-end gap-1">
+                        <Link 
+                          href={`/admin/registrations/${reg.id}`}
+                          className="inline-flex items-center justify-center p-2 text-slate-400 hover:text-primary hover:bg-rose-50 rounded-lg transition-colors"
+                          title="Lihat Detail"
+                        >
+                          <Eye className="w-5 h-5" />
+                        </Link>
+                        <button
+                          onClick={() => handleDeleteRegistration(reg)}
+                          className="inline-flex items-center justify-center p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                          title="Hapus Pendaftaran"
+                        >
+                          <Trash2 className="w-5 h-5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
