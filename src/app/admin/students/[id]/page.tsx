@@ -238,11 +238,11 @@ export default function StudentDetailPage() {
       setPrograms(progData);
     }
 
-    // Fetch teachers (Profiles where role = TEACHER)
+    // Fetch teachers (Profiles where role = TEACHER or ADMIN/Owner who also teaches)
     const { data: teacherData } = await supabase
       .from("profiles")
       .select("id, full_name")
-      .eq("role", "TEACHER")
+      .in("role", ["TEACHER", "ADMIN"])
       .order("full_name");
       
     if (teacherData) {

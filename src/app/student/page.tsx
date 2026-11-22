@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
-import { BookOpen, MapPin, Clock, Plus, LogOut } from "lucide-react";
+import { BookOpen, MapPin, Clock, Plus, LogOut, Shield, GraduationCap } from "lucide-react";
 import { WhatsAppLink } from "@/components/WhatsAppLink";
 import { format } from "date-fns";
 import { id as localeId } from "date-fns/locale";
@@ -55,6 +55,7 @@ const dayMapping: Record<string, string> = {
 type Profile = {
   id: string;
   full_name: string;
+  role?: string;
 };
 
 export default function StudentDashboard() {
@@ -123,9 +124,25 @@ export default function StudentDashboard() {
   return (
     <div className="min-h-screen bg-slate-50">
       <nav className="bg-white border-b border-slate-200 sticky top-0 z-10">
-        <div className="container mx-auto px-6 py-4 flex items-center justify-between">
+        <div className="container mx-auto px-6 py-4 flex items-center justify-between gap-4">
           <Link href="/" className="font-extrabold text-xl text-primary">Chal Quranic.</Link>
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-3 sm:gap-5">
+            {profile?.role === "ADMIN" && (
+              <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <Link
+                  href="/admin"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-700 hover:bg-white hover:text-primary transition-all"
+                >
+                  <Shield className="w-3.5 h-3.5 text-primary" /> Mode Admin
+                </Link>
+                <Link
+                  href="/teacher"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-700 hover:bg-white hover:text-indigo-600 transition-all"
+                >
+                  <GraduationCap className="w-3.5 h-3.5 text-indigo-500" /> Mode Guru
+                </Link>
+              </div>
+            )}
             <span className="font-bold text-foreground text-sm hidden md:inline-block">Halo, {profile?.full_name}</span>
             <button onClick={handleLogout} className="text-sm font-bold text-red-500 hover:text-red-700 flex items-center gap-2">
               <LogOut className="w-4 h-4" /> Keluar

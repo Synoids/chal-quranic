@@ -2,14 +2,15 @@
 
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Plus, Phone, BookOpen, Search, UserCheck } from "lucide-react";
-import { createTeacherAction } from "./actions";
+import { Plus, Phone, BookOpen, Search, UserCheck, Pencil, Trash2, X } from "lucide-react";
+import { createTeacherAction, updateTeacherAction, deleteTeacherAction } from "./actions";
 
 type TeacherProfile = {
   id: string;
   full_name: string;
   phone: string | null;
   email: string | null;
+  role: string;
   teacher_assignments: { id: string }[];
 };
 
@@ -21,17 +22,24 @@ export default function AdminTeachers() {
   const [isAdding, setIsAdding] = useState(false);
   const [formLoading, setFormLoading] = useState(false);
 
+  // Edit & Delete State
+  const [editingTeacher, setEditingTeacher] = useState<TeacherProfile | null>(null);
+  const [editForm, setEditForm] = useState({ full_name: "", phone: "" });
+  const [deletingTeacher, setDeletingTeacher] = useState<TeacherProfile | null>(null);
+  const [transferTeacherId, setTransferTeacherId] = useState<string>("");
+
   const fetchTeachers = async () => {
     setLoading(true);
     
-    // Admin needs to fetch all profiles with role = TEACHER
+    // Fetch all profiles with role = TEACHER or ADMIN (Owner who also teaches)
     const { data, error } = await supabase
       .from("profiles")
       .select(`
-        id, full_name, phone,
+        id, full_name, phone, role,
         teacher_assignments ( id )
       `)
-      .eq("role", "TEACHER");
+      .in("role", ["TEACHER", "ADMIN"])
+      .order("full_name");
 
     if (data) {
       setTeachers(data as unknown as TeacherProfile[]);
@@ -62,6 +70,59 @@ export default function AdminTeachers() {
       alert("Gagal menambahkan guru: " + result.error);
     }
     
+    setFormLoading(false);
+  };
+
+  const openEditModal = (teacher: TeacherProfile) => {
+    setEditingTeacher(teacher);
+    setEditForm({
+      full_name: teacher.full_name || "",
+      phone: teacher.phone || ""
+    });
+  };
+
+  const handleUpdateTeacher = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTeacher) return;
+    setFormLoading(true);
+
+    const formData = new FormData();
+    formData.append("id", editingTeacher.id);
+    formData.append("full_name", editForm.full_name);
+    formData.append("phone", editForm.phone);
+
+    const result = await updateTeacherAction(formData);
+    if (result.success) {
+      setEditingTeacher(null);
+      fetchTeachers();
+    } else {
+      alert("Gagal memperbarui data: " + result.error);
+    }
+    setFormLoading(false);
+  };
+
+  const openDeleteModal = (teacher: TeacherProfile) => {
+    setDeletingTeacher(teacher);
+    const otherTeachers = teachers.filter(t => t.id !== teacher.id);
+    setTransferTeacherId(otherTeachers[0]?.id || "");
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deletingTeacher) return;
+    setFormLoading(true);
+
+    const hasStudents = (deletingTeacher.teacher_assignments?.length || 0) > 0;
+    const result = await deleteTeacherAction(
+      deletingTeacher.id,
+      hasStudents && transferTeacherId ? transferTeacherId : undefined
+    );
+
+    if (result.success) {
+      setDeletingTeacher(null);
+      fetchTeachers();
+    } else {
+      alert("Gagal menghapus akun guru: " + result.error);
+    }
     setFormLoading(false);
   };
 
@@ -145,13 +206,42 @@ export default function AdminTeachers() {
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredTeachers.map(teacher => (
               <div key={teacher.id} className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow group relative">
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center font-extrabold text-xl shrink-0">
-                    {teacher.full_name?.charAt(0) || 'G'}
+                <div className="flex items-start justify-between gap-2 mb-4">
+                  <div className="flex items-center gap-4 min-w-0">
+                    <div className="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center font-extrabold text-xl shrink-0">
+                      {teacher.full_name?.charAt(0)?.toUpperCase() || 'G'}
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="font-extrabold text-lg text-slate-800 truncate">{teacher.full_name}</h3>
+                      <span className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider mt-0.5 ${
+                        teacher.role === "ADMIN"
+                          ? "bg-rose-50 text-primary border border-rose-200"
+                          : "bg-slate-100 text-slate-500"
+                      }`}>
+                        {teacher.role === "ADMIN" ? "OWNER • ADMIN • PENGAJAR" : "TEACHER"}
+                      </span>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="font-extrabold text-lg text-slate-800 line-clamp-1">{teacher.full_name}</h3>
-                    <span className="text-[10px] font-bold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-md uppercase tracking-wider">TEACHER</span>
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(teacher)}
+                      className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors"
+                      title="Edit Nama & Nomor Telepon"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    {teacher.role !== "ADMIN" && (
+                      <button
+                        type="button"
+                        onClick={() => openDeleteModal(teacher)}
+                        className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors"
+                        title="Hapus / Gabungkan Akun Guru"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -171,6 +261,137 @@ export default function AdminTeachers() {
           </div>
         )}
       </div>
+
+      {/* Edit Teacher / Admin Name & Phone Modal */}
+      {editingTeacher && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+          <div className="bg-white rounded-[2rem] w-full max-w-md p-8 shadow-2xl">
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <h2 className="text-xl font-extrabold text-slate-800">Edit Profil Pengajar</h2>
+                <p className="text-xs text-slate-500 font-medium mt-0.5">
+                  Perbarui nama lengkap dan nomor WhatsApp.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingTeacher(null)}
+                className="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateTeacher} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">Nama Lengkap *</label>
+                <input
+                  type="text"
+                  required
+                  value={editForm.full_name}
+                  onChange={(e) => setEditForm({ ...editForm, full_name: e.target.value })}
+                  placeholder="Contoh: Chaldea Kautsarini"
+                  className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-medium focus:ring-indigo-500 focus:border-indigo-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">Nomor Telepon / WhatsApp</label>
+                <input
+                  type="text"
+                  value={editForm.phone}
+                  onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                  placeholder="Contoh: 083174078864"
+                  className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-medium focus:ring-indigo-500 focus:border-indigo-500"
+                />
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setEditingTeacher(null)}
+                  disabled={formLoading}
+                  className="w-1/3 py-2.5 bg-slate-100 text-slate-700 font-bold rounded-xl hover:bg-slate-200 text-sm"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={formLoading}
+                  className="flex-1 py-2.5 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 text-sm disabled:opacity-50"
+                >
+                  {formLoading ? "Menyimpan..." : "Simpan Perubahan"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete / Merge Duplicate Teacher Modal */}
+      {deletingTeacher && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+          <div className="bg-white rounded-[2rem] w-full max-w-md p-8 shadow-2xl">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-extrabold text-slate-800">Hapus Akun Guru</h2>
+              <button
+                type="button"
+                onClick={() => setDeletingTeacher(null)}
+                className="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className="text-sm text-slate-600 font-medium mb-4">
+              Anda akan menghapus akun <strong>{deletingTeacher.full_name}</strong>.
+            </p>
+
+            {(deletingTeacher.teacher_assignments?.length || 0) > 0 && (
+              <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl mb-5 space-y-2">
+                <p className="text-xs font-bold text-amber-900">
+                  Akun ini sedang membimbing {deletingTeacher.teacher_assignments.length} murid. Pindahkan murid & riwayat mengajarnya ke akun:
+                </p>
+                <select
+                  value={transferTeacherId}
+                  onChange={(e) => setTransferTeacherId(e.target.value)}
+                  className="w-full px-3 py-2 border border-amber-300 rounded-lg text-sm font-bold bg-white text-slate-800"
+                >
+                  {teachers
+                    .filter(t => t.id !== deletingTeacher.id)
+                    .map(t => (
+                      <option key={t.id} value={t.id}>
+                        {t.full_name} ({t.role === "ADMIN" ? "Owner / Admin" : "Teacher"})
+                      </option>
+                    ))}
+                </select>
+              </div>
+            )}
+
+            <div className="flex gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setDeletingTeacher(null)}
+                disabled={formLoading}
+                className="w-1/3 py-2.5 bg-slate-100 text-slate-700 font-bold rounded-xl hover:bg-slate-200 text-sm"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDelete}
+                disabled={formLoading}
+                className="flex-1 py-2.5 bg-rose-600 text-white font-bold rounded-xl hover:bg-rose-700 text-sm disabled:opacity-50"
+              >
+                {formLoading
+                  ? "Memproses..."
+                  : (deletingTeacher.teacher_assignments?.length || 0) > 0
+                    ? "Pindahkan Murid & Hapus"
+                    : "Hapus Akun"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

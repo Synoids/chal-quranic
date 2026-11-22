@@ -38,6 +38,78 @@ export async function createTeacherAction(formData: FormData) {
 
     revalidatePath("/admin/teachers");
     return { success: true };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  } catch (error: any) {
+    console.error(error);
+    return { success: false, error: error.message };
+  }
+}
+
+export async function updateTeacherAction(formData: FormData) {
+  const id = formData.get("id") as string;
+  const full_name = (formData.get("full_name") as string)?.trim();
+  const phone = (formData.get("phone") as string)?.trim() || null;
+
+  if (!id || !full_name) {
+    return { success: false, error: "Nama lengkap wajib diisi." };
+  }
+
+  try {
+    const { error: profileError } = await supabaseAdmin
+      .from("profiles")
+      .update({
+        full_name,
+        phone,
+        updated_at: new Date().toISOString()
+      })
+      .eq("id", id);
+
+    if (profileError) throw profileError;
+
+    // Also update auth user metadata
+    await supabaseAdmin.auth.admin.updateUserById(id, {
+      user_metadata: { full_name, phone }
+    });
+
+    revalidatePath("/admin/teachers");
+    return { success: true };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  } catch (error: any) {
+    console.error(error);
+    return { success: false, error: error.message };
+  }
+}
+
+export async function deleteTeacherAction(targetId: string, transferToId?: string) {
+  if (!targetId) {
+    return { success: false, error: "ID akun tidak valid." };
+  }
+
+  try {
+    // If transferToId is provided, transfer all teacher_assignments and teaching_sessions to the target account first
+    if (transferToId && transferToId !== targetId) {
+      await supabaseAdmin
+        .from("teacher_assignments")
+        .update({ teacher_id: transferToId })
+        .eq("teacher_id", targetId);
+
+      await supabaseAdmin
+        .from("teaching_sessions")
+        .update({ teacher_id: transferToId })
+        .eq("teacher_id", targetId);
+    }
+
+    // Delete auth user (cascades to profiles)
+    const { error: delAuthErr } = await supabaseAdmin.auth.admin.deleteUser(targetId);
+    if (delAuthErr) {
+      // Fallback: delete from profiles directly if auth user doesn't exist
+      const { error: delProfErr } = await supabaseAdmin.from("profiles").delete().eq("id", targetId);
+      if (delProfErr) throw delProfErr;
+    }
+
+    revalidatePath("/admin/teachers");
+    return { success: true };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     console.error(error);
     return { success: false, error: error.message };

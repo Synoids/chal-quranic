@@ -46,11 +46,11 @@ export default function AdminPayroll() {
   const fetchPayroll = async () => {
     setLoading(true);
     
-    // Get all teachers
+    // Get all teachers (including ADMIN/Owner who teaches)
     const { data: teachersData } = await supabase
       .from("profiles")
       .select("id, full_name")
-      .eq("role", "TEACHER");
+      .in("role", ["TEACHER", "ADMIN"]);
 
     // Get all sessions for the selected month
     const startDate = new Date(selectedYear, selectedMonth, 1).toISOString();
